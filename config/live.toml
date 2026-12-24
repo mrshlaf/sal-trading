@@ -1,0 +1,36 @@
+# Profil uang asli. Dua kunci harus dibuka dengan sengaja sebelum ada order:
+#   1. armed = true di file ini
+#   2. LIVE_CONFIRM=<nomor akun> di .env.live
+# Selama belum, bot tetap jalan dan hanya mencatat sinyal.
+# Syarat membuka kunci ada di docs/PLAN.md, bagian "Tahap".
+
+account = "live"
+armed = false
+idr_rate = 165      # Rp per 1 USC
+
+suffixes = ["c", "m", ""]
+
+[symbols.BTCUSD]
+A = "trade"
+B = "trade"
+C = "shadow"      # rugi 12 bulan terakhir, jadi dicatat dulu
+
+[symbols.ETHUSD]   # spread ETH masih terlalu mahal untuk uang asli
+A = "shadow"
+B = "shadow"
+C = "shadow"
+
+[risk]
+risk_per_trade_pct = 0.35
+max_open_risk_pct = 1.5
+max_positions = 3
+daily_loss_pct = 1.5
+max_drawdown_pct = 15.0
+max_spread_share_pct = 8.0
+max_entry_delay_s = 120
+min_lot_overrun = 1.5
+
+[reports]
+daily = "06:00"
+error_alert_minutes = 30
+backups = 30

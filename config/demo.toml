@@ -1,0 +1,37 @@
+# Profil latihan. Bot menolak jalan kalau akun di terminal bukan akun demo.
+
+account = "demo"
+# Rp per 1 satuan saldo. 1 USC = 1 sen dolar, sekitar Rp165.
+# Exness tidak punya demo untuk akun cent, jadi latihan memakai demo Standard dalam USD. Di sini 1 USD demo
+# sengaja dihitung seperti 1 USC, supaya lot, risiko, dan rupiahnya sama dengan akun cent nanti.
+idr_rate = 165
+
+# Akhiran nama simbol di broker, dicoba berurutan: BTCUSDc (akun cent), BTCUSDm (standar), BTCUSD
+suffixes = ["c", "m", ""]
+
+# "trade" = kirim order, "shadow" = hanya catat sinyal, "off" = mati
+# A = sesi New York, B = tembus SNR, C = silang EMA. Aturannya ada di docs/STRATEGI.md
+[symbols.BTCUSD]
+A = "trade"
+B = "trade"
+C = "trade"
+
+[symbols.ETHUSD]
+A = "trade"
+B = "trade"
+C = "trade"
+
+[risk]
+risk_per_trade_pct = 0.35     # rugi kalau satu SL kena, persen dari ekuitas
+max_open_risk_pct = 3.0       # semua posisi terbuka digabung
+max_positions = 6
+daily_loss_pct = 2.5          # tidak buka posisi baru sampai hari trading berikutnya
+max_drawdown_pct = 15.0       # berhenti buka posisi sampai kamu menekan Lanjut
+max_spread_share_pct = 8.0    # spread paling besar, persen dari jarak SL
+max_entry_delay_s = 120
+min_lot_overrun = 1.5         # lot minimum boleh dipakai kalau risikonya paling banyak 1,5x target
+
+[reports]
+daily = "06:00"               # WIB
+error_alert_minutes = 30
+backups = 30
