@@ -117,6 +117,34 @@ Dalam rupiah, dengan harga BTC $47.000 dan tanpa memutar keuntungan:
 
 Artinya jelas: dengan modal ratusan ribu, tujuan tahun pertama adalah **membuktikan bot ini benar**, bukan penghasilan. Rupiahnya baru terasa kalau modalnya besar, dan modal baru pantas ditambah setelah ada bukti.
 
+### Sehari bisa untung atau rugi berapa?
+
+Semua 2.303 hari kerja sejak Februari 2018 dimainkan ulang seolah-olah terjadi hari ini: modal 821 USC (Rp135 ribu), risiko 0,5% per trade, harga dan spread BTC sekarang, lot minimum, dan semua rem. Itu keadaan pemasangan pemilik pada 24 Desember 2026.
+
+| Satu hari kerja | Seberapa sering | Hasil |
+|---|---|---|
+| Rugi | **58%** | rata-rata −5,7 USC (−Rp940) |
+| Untung | **35%** | rata-rata +13,5 USC (+Rp2.230) |
+| Tidak ada trade | 7% | 0 |
+| Hari buruk, 1 dari 20 | 5% | −10,5 USC (−Rp1.740) atau lebih buruk |
+| Hari bagus, 1 dari 20 | 5% | +26,6 USC (+Rp4.390) atau lebih baik |
+| Terburuk dan terbaik | sekali | −17,8 USC (−Rp2.930) dan +182 USC (+Rp30.000) |
+
+| Rata-rata | Backtest | Setengah keunggulan |
+|---|---|---|
+| Per hari | +1,4 USC (+Rp240) | +0,7 USC (+Rp120) |
+| Per bulan | +31 USC (+Rp5.100) | +16 USC (+Rp2.700) |
+| Bulan yang rugi | 32% | 43% |
+| Bulan terburuk | −70 USC (−Rp11.600) | −82 USC (−Rp13.500) |
+
+- **Rugi lebih sering daripada untung, dan itu normal.** Hari rugi pernah 13 kali berturut-turut.
+- **Untungnya datang dari sedikit hari.** Lima persen hari terbaik menghasilkan 157% dari total. Tanpa hari-hari itu hasilnya minus, jadi mematikan bot atau menutup posisi lebih awal bisa menghapus seluruh keuntungan.
+- **SL paling banyak kena berapa kali sehari?** Tidak pernah 28% hari, sekali 39%, dua kali 24%, tiga kali atau lebih 9%.
+- **Cara trade berakhir:** 59% kena SL (rata-rata −3,6 USC), 33% ditutup untung di jam tutup (rata-rata +9,1 USC), 8% ditutup rugi di jam tutup.
+- **Rem harian** menghentikan entry baru setelah rugi 1,5%. Posisi yang masih terbuka tetap bisa kena SL, jadi rugi sehari bisa sampai sekitar 3%, dan lebih kalau harga melompati SL. Rugi di atas 1,5% terjadi di 2,4% hari.
+
+Batasnya: rem di hitungan ini hanya melihat trade yang sudah selesai, dan pengaruh verifikasi AI belum dihitung. Sebagai pembanding, gladi resik bot lengkap di 22 Oktober sampai 29 November 2026 membuat 45 trade, dan hitungan ini 43. Ulangi untuk modal atau risiko lain dengan `python research/harian.py 1200 0.35`.
+
 ## 6. Risiko dan modal
 
 Kenapa 0,35% per trade dan tidak lebih? Ini 12 bulan dengan setengah keunggulan:
@@ -179,6 +207,9 @@ Semua baris ini punya tes otomatis, kecuali yang diberi tanda bintang.
 | Spread melebar, Algo Trading mati, lot minimum kebesaran | sinyal dilewati, alasannya tercatat |
 | Orang lain mengirim perintah ke bot Telegram | diabaikan |
 | AI tidak menjawab, atau batas biayanya habis | ditanya sampai 3 kali, lalu sinyal itu dilewati dan kamu diberi tahu. Posisi yang terbuka tetap dijaga seperti biasa |
+| Koneksi putus, bot dijeda, atau spread melebar selagi menunggu AI | semua aturan diperiksa lagi sesudah AI menjawab. AI hanya ditanya sekali per sinyal |
+| Bot mati selagi menunggu AI | sinyal itu dilewati, tidak ada order susulan |
+| SL posisi hilang selagi menunggu AI | tetap dipasang lagi, karena AI berjalan di jalur terpisah |
 | Bot menggantung lebih dari 5 menit | dihidupkan ulang oleh penjaga, hanya di VPS* |
 
 ## 9. Tahap

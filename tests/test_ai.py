@@ -7,9 +7,10 @@ from dataclasses import replace
 
 import pytest
 from helpers import btc_minutes, make_bot, make_config, ts
-from test_failures import first_signal
+from test_failures import Shaky, first_signal, go
 
 from sal import cli, reports
+from sal.broker.base import MAGIC, REJECTED, UNKNOWN, BrokerError, Order, Result
 from sal.broker.replay import play
 from sal.check import Report, check
 from sal.config import Ai, ConfigError, load_config, parse_config
@@ -287,3 +288,115 @@ def test_check_asks_a_real_question(tmp_path, answer, words):
     lines = []
     check(make_config(tmp_path), {}, broker, None, Report(lines.append), advisor_with(*[answer] * TRIES)[0])
     assert words in "\n".join(lines)
+
+
+# --- trouble while the AI is thinking
+
+
+def waiting_bot(tmp_path, oracle):
+    """A bot that has just asked the AI about a signal of engine B."""
+    signal = first_signal()
+    broker = Shaky(signal.time - 60)
+    config = replace(make_config(tmp_path, {"B": "trade"}), ai=Ai(enabled=True))
+    bot, _, inbox = make_bot(tmp_path, broker.now, broker, config=config)
+    bot.advisor = oracle
+    bot.step()
+    go(bot, broker, signal.time + 3)
+    assert len(oracle.questions) == 1
+    assert broker.sent == 0
+    return bot, broker, inbox, signal
+
+
+def outcome(bot):
+    signal = bot.journal.signals(0, 1 << 40)[-1]
+    return signal["decision"], signal["reason"]
+
+
+def test_restart_while_waiting_drops_the_signal(tmp_path):
+    bot, broker, _, signal = waiting_bot(tmp_path, Oracle(YES, looks=10))
+    bot.journal.close()
+    oracle = Oracle(YES)
+    again, _, _ = make_bot(tmp_path, broker.now, broker, config=bot.config)
+    again.advisor = oracle
+    go(again, broker, signal.time + 200, every=5)
+    assert outcome(again) == ("missed", "late")
+    assert not oracle.questions and broker.sent == 0
+    assert again.ai_spent(broker.now) == TRIES * RESERVE  # the lost answer was perhaps billed
+
+
+def test_connection_lost_while_waiting(tmp_path, monkeypatch):
+    bot, broker, _, signal = waiting_bot(tmp_path, Oracle(YES, looks=2))
+    positions = broker.positions
+    monkeypatch.setattr(broker, "positions", lambda: (_ for _ in ()).throw(BrokerError("putus")))
+    go(bot, broker, signal.time + 20, every=5)
+    monkeypatch.setattr(broker, "positions", positions)
+    go(bot, broker, signal.time + 110, every=5)
+    assert outcome(bot)[0] == "entered"
+    assert broker.sent == 1
+    assert len(bot.advisor.questions) == 1
+
+
+@pytest.mark.parametrize("change", ["paused", "spread"])
+def test_rules_are_checked_again_after_the_answer(tmp_path, monkeypatch, change):
+    """The answer takes seconds, and the owner or the market may have changed their mind."""
+    bot, broker, _, signal = waiting_bot(tmp_path, Oracle(YES, looks=3))
+    if change == "paused":
+        bot.journal.set("paused", True)
+    else:
+        quote = broker.quote
+        monkeypatch.setattr(broker, "quote", lambda s: replace(quote(s), ask=quote(s).bid + signal.distance))
+    go(bot, broker, signal.time + 60, every=5)
+    assert outcome(bot) == ("skipped", change)
+    assert broker.sent == 0
+
+
+def test_an_open_position_is_guarded_while_waiting(tmp_path):
+    """The stop of an open position disappears while the AI is thinking about the next signal."""
+    signal = first_signal()
+    broker = Shaky(signal.time - 600)
+    config = replace(make_config(tmp_path, {"B": "trade", "C": "trade"}), ai=Ai(enabled=True))
+    bot, _, _ = make_bot(tmp_path, broker.now, broker, config=config)
+    bot.advisor = Oracle(YES, looks=10**6)
+    bot.step()
+    price = broker.quote("BTCUSD").bid
+    broker.open(Order("BTCUSD", 1, 0.01, price - 3000, MAGIC["C"], "lama"))
+    go(bot, broker, signal.time + 3, every=30)
+    assert bot.advisor.questions
+    [ticket] = broker._holdings
+    broker._holdings[ticket].position = replace(broker._holdings[ticket].position, stop=0.0)
+    go(bot, broker, broker.now + 2)
+    go(bot, broker, broker.now + 2)
+    assert broker.positions()[0].stop > 0
+
+
+def test_a_week_of_mixed_answers_and_broker_trouble(tmp_path):
+    """Yes, no, silence and slow answers on top of lost and refused orders."""
+
+    class Moody(Oracle):
+        def ask(self, signal_id, data):
+            super().ask(signal_id, data)
+            self._left[signal_id] = signal_id % 5
+
+        def answer(self, signal_id):
+            self.verdict = (YES, NO, YES, SILENT)[signal_id % 4]
+            return super().answer(signal_id)
+
+    start = ts(2026, 11, 3)
+    broker = Shaky(start)
+    broker.open_answers = ["lost but filled", Result(REJECTED, detail="x"), Result(UNKNOWN), None] * 5
+    bot, _, _ = make_bot(tmp_path, start, broker)
+    bot.advisor = Moody(YES)
+
+    def step():
+        for _ in range(12):
+            bot.step()
+            broker.now += 10
+        broker.now -= 120
+
+    play(step, broker, start, ts(2026, 11, 6, 23))
+    closed = bot.journal.closed()
+    said = {t.signal_id: bot.journal.verdict(t.signal_id)["approve"] for t in closed}
+    assert closed and set(said.values()) == {1}  # nothing without a yes
+    assert len(said) == len(closed)  # and never twice
+    assert {s["reason"] for s in bot.journal.signals(0, 1 << 40)} >= {"ai-no", "ai-off"}
+    assert bot.journal.active() == [] and broker.positions() == []

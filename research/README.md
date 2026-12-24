@@ -7,6 +7,7 @@ Bukti di balik strategi. Penjelasannya ada di [docs/RISET.md](../docs/RISET.md).
 | `reference_engine.py` | aturan strategi yang ditulis kedua kalinya, terpisah dari `sal/`. Dipakai sebagai pembanding |
 | `check_parity.py` | membandingkan mesin bot dengan pembanding selama 9 tahun, trade demi trade |
 | `money.py` | tabel modal, simulasi 12 bulan, dan garis berhenti. Hanya butuh folder `golden/` |
+| `harian.py` | sebaran untung dan rugi per hari, minggu, dan bulan untuk modal dan risiko tertentu |
 | `ai_check.py` | menanyakan sinyal lama ke AI dan membandingkan jawabannya dengan hasil menurut aturan. Memakai saldo NusaGate |
 | `golden/` | semua trade hasil mesin pembanding, 9.811 di BTC dan 9.755 di ETH |
 | `results/` | tabel hasil yang dikutip di dokumen |
@@ -22,6 +23,7 @@ Isi `results/`:
 | `bulanan_AB.csv`, `bulanan_ABC.csv` | hasil per bulan pada risiko 0,35% |
 | `akun_kecil_*.csv` | hasil menurut modal, dengan lot minimum 0,01 |
 | `skenario_12bulan_*.csv` | 3.000 tahun acak untuk beberapa tingkat risiko |
+| `harian_821_0.5.csv` | hasil `harian.py` untuk modal 821 USC dan risiko 0,5% |
 | `ai_check_awal.csv` | jawaban AI untuk 30 sinyal, sebelum datanya diperbaiki |
 | `ai_check_ulang.csv` | sembilan sinyal yang tadinya ditolak, sesudah diperbaiki |
 | `batas_wajar_*.csv` | seburuk apa hasil bisa jadi hanya karena sial |

@@ -2,6 +2,12 @@
 
 Yang terbaru di atas. Semua tanggal WIB.
 
+## 24 Desember 2026: perkiraan harian dan tes gangguan
+
+- **Dokumen:** [berapa untung dan rugi dalam sehari](PLAN.md#sehari-bisa-untung-atau-rugi-berapa), dihitung dengan `research/harian.py`.
+- **Tes baru:** bot mati, koneksi putus, dijeda, spread melebar, dan SL hilang selagi menunggu AI, juga beberapa hari penuh jawaban AI campur aduk ditambah gangguan broker.
+- Kode bot tidak berubah.
+
 ## 24 Desember 2026: verifikasi AI
 
 - **Baru:** sebelum order dikirim di profil `live`, sinyal ditanyakan ke AI lewat NusaGate. AI hanya bisa setuju atau menolak. Penjelasan lengkap di [AI.md](AI.md).
