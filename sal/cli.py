@@ -69,6 +69,9 @@ def _parser() -> argparse.ArgumentParser:
     add("census", census, "tabel biaya spread tiap simbol di broker")
     page = add("dashboard", dashboard, "buka halaman pantau di browser (hanya di komputer ini)")
     page.add_argument("--port", type=int, default=8787)
+    page.add_argument("--login", action="store_true", help="minta sandi, untuk halaman yang dibuka lewat nginx")
+    word = add("web-password", web_password, "buat sandi baru untuk halaman pantau")
+    word.add_argument("--send", metavar="ALAMAT", help="kirim alamat dan sandi ke Telegram, bukan ke layar ini")
 
     for name, work, text in (
         ("backtest", backtest_, "uji aturan pada data rekaman"),
@@ -477,7 +480,30 @@ def download(args) -> int:
 def dashboard(args) -> int:
     from sal.dashboard.server import serve
 
-    return serve(load_config(args.profile), args.port)
+    return serve(load_config(args.profile), args.port, args.login)
+
+
+def web_password(args) -> int:
+    from sal.dashboard.door import new_password
+
+    config, secrets = load_config(args.profile), load_secrets(args.profile)
+    api, owner = make_api(secrets), secrets.get("TELEGRAM_CHAT_ID")
+    if args.send and (api is None or not owner):
+        raise ConfigError("Telegram belum diisi. Jalankan: sal telegram")
+    password = new_password(config.folder / "web.json")
+    if not args.send:
+        print(f"Sandi baru: {password}\nSandi lama tidak berlaku lagi.")
+        return 0
+    api.call(
+        "sendMessage",
+        chat_id=int(owner),
+        text=f"🌐 <b>Halaman bot</b> · {config.label}\n{args.send}\nSandi: <code>{password}</code>\n"
+        "Sekali masuk berlaku 30 hari. Halaman ini hanya bisa dilihat, tidak bisa mengubah bot.",
+        parse_mode="HTML",
+        link_preview_options={"is_disabled": True},
+    )
+    print("Alamat dan sandi baru sudah dikirim ke Telegram.")
+    return 0
 
 
 if __name__ == "__main__":

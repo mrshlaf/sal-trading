@@ -93,11 +93,43 @@ Isi folder `runtime/<profil>/`:
 .venv\Scripts\sal dashboard
 ```
 
-Buka http://127.0.0.1:8787. Halaman ini hanya bisa dibaca, dan hanya bisa dibuka dari komputer itu sendiri. Untuk bot di VPS, buka terowongan SSH dari komputermu, lalu buka alamat yang sama:
+Buka http://127.0.0.1:8787. Isinya: ekuitas, hasil hari ini, posisi terbuka, yang sedang ditunggu bot, grafik, trade, sinyal beserta jawaban AI, dan catatan error. Halaman ini hanya bisa dilihat. Tidak ada tombol yang mengubah bot, dan ia diperbarui sendiri tiap 15 detik.
 
+Tanpa pengaturan tambahan, halaman hanya bisa dibuka dari komputer itu sendiri.
+
+### Dari HP, lewat internet
+
+Halaman bot di VPS bisa dibuka dari mana saja lewat HTTPS dan sandi. Domain tidak wajib, karena Let's Encrypt juga memberi sertifikat untuk alamat IP. Jalankan di VPS, dan ganti `ALAMAT` dengan IP atau domainnya:
+
+```bash
+# 1. Sertifikat gratis. Berlaku 6 hari dan diperpanjang otomatis. Port 80 harus terbuka.
+sudo apt install -y nginx && sudo rm -f /etc/nginx/sites-enabled/*
+sudo snap install --classic certbot
+sudo mkdir -p /var/www/sal-acme
+echo 'server { listen 80 default_server; root /var/www/sal-acme; }' | sudo tee /etc/nginx/sites-enabled/sal-web
+sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/sal-acme --cert-name sal-web \
+  --ip-address ALAMAT --preferred-profile shortlived --deploy-hook "systemctl reload nginx"
+# Untuk domain: ganti baris terakhir dengan  -d ALAMAT --deploy-hook "systemctl reload nginx"
+
+# 2. Sandi baru, dikirim ke chat Telegram bot
+python3 -m sal.cli web-password --profile live --send https://ALAMAT:80
+
+# 3. Halaman dan nginx
+sudo cp deploy/sal-web@.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now sal-web@live
+sed 's/ALAMAT/IP_ATAU_DOMAIN/' deploy/nginx-halaman.conf | sudo tee /etc/nginx/sites-available/sal-web >/dev/null
+sudo ln -sf /etc/nginx/sites-available/sal-web /etc/nginx/sites-enabled/sal-web
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot renew --dry-run        # perpanjangan otomatisnya jalan?
 ```
-ssh -L 8787:127.0.0.1:8787 NAMA@ALAMAT_VPS
-```
+
+`sudo rm -f /etc/nginx/sites-enabled/*` menutup situs lain di nginx itu. Lewati kalau ada situs yang masih dipakai.
+
+- **Alamat:** `https://ALAMAT:80`. Kalau port 443 dibuka di firewall VPS, `https://ALAMAT` juga jalan.
+- **Sandi:** dibuat acak, dan yang disimpan di VPS hanya sidiknya. Sekali masuk berlaku 30 hari. Lima kali salah dari alamat yang sama, harus menunggu 15 menit.
+- **Ganti sandi:** jalankan lagi langkah 2. Sandi lama dan semua yang sedang masuk langsung tidak berlaku.
+- **Menutup halaman:** `sudo systemctl disable --now sal-web@live`. Bot tidak terpengaruh.
 
 ## 8. Pasang di VPS Ubuntu
 

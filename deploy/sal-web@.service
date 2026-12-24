@@ -1,0 +1,26 @@
+# Halaman pantau yang bisa dibuka dari luar lewat nginx. Nama instance = profil: sal-web@live
+# Hanya membaca jurnal bot. Kalau layanan ini mati, bot tetap jalan.
+[Unit]
+Description=Halaman sal-trading (%i)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sal-trading
+ExecStart=/usr/bin/python3 -m sal.cli dashboard --profile %i --login
+Restart=always
+RestartSec=10
+UMask=0077
+MemoryMax=300M
+# Dari semua file pengguna, hanya folder runtime yang bisa ditulisi. File rahasia tidak terbaca sama sekali.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/sal-trading/runtime
+InaccessiblePaths=-/home/ubuntu/sal-trading/.env.%i -/home/ubuntu/.ssh
+
+[Install]
+WantedBy=multi-user.target

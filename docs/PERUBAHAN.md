@@ -2,6 +2,15 @@
 
 Yang terbaru di atas. Semua tanggal WIB.
 
+## 24 Desember 2026: halaman pantau dari HP
+
+- **Baru:** halaman pantau bisa dibuka dari luar lewat HTTPS dan sandi. Cara pasang di [OPERASI.md bagian 7](OPERASI.md#7-halaman-pantau).
+- **Isi baru:** hasil dalam rupiah, untung rugi posisi yang masih terbuka, yang sedang ditunggu bot, jawaban AI di setiap sinyal, biaya AI hari ini, dan persen menang. Tampilannya disesuaikan untuk layar HP.
+- **Keamanan:** sandi acak, lima kali salah harus menunggu 15 menit, dan sesi 30 hari. Layanannya tidak bisa membaca file rahasia dan tidak punya jalan untuk mengirim order.
+- **Perintah baru:** `sal web-password`, dan `sal dashboard --login`.
+- **Bot:** `heartbeat.json` sekarang berisi hasil hari ini, untung rugi mengambang, dan yang sedang ditunggu. Aturan trading tidak berubah.
+- Di VPS pemilik, halaman bot lama sudah ditutup.
+
 ## 24 Desember 2026: risiko 1% di pemasangan pemilik
 
 - Atas permintaan pemilik: risiko per trade 0,5% → **1%**, batas rugi harian 1,5% → **5%**, total risiko terbuka 1,5% → **3%**. Rem drawdown tetap 15%.

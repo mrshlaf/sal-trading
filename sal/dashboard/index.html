@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>sal-trading</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M6 22l7-8 5 5 8-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light dark;
@@ -26,18 +28,33 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 20px; }
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 15px; margin: 0; font-weight: 600; }
+h3 { font-size: 14px; margin: 14px 0 0; font-weight: 600; }
 .sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 12px; }
 .state { display: inline-flex; align-items: center; gap: 8px; }
 .state i { width: 10px; height: 10px; border-radius: 50%; }
-.ranges { margin-left: auto; display: flex; gap: 4px; }
-.ranges button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-.ranges button:hover { background: var(--ring); }
+#updated { color: var(--ink-2); font-size: 13px; }
+#out { margin: 0 0 0 auto; }
+.ranges { display: flex; gap: 4px; margin: 20px 0 8px; }
+.ranges button, #out button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.ranges button:hover, #out button:hover { background: var(--ring); }
 .ranges button[aria-pressed=true] { color: var(--ink); background: var(--ring); font-weight: 600; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; min-width: 0; margin: 0 0 12px; }
 .tiles .card { margin: 0; }
 .tile span { color: var(--ink-2); font-size: 13px; }
-.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.tile b { display: block; font-size: 22px; font-weight: 600; line-height: 1.3; }
+.items { list-style: none; margin: 6px 0 0; padding: 0; }
+.items li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--grid); }
+.items li:first-child { border-top: 0; }
+.items b { font-weight: 600; }
+.items small { display: block; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.items .end { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.gain::before { content: "▲ "; color: var(--up); font-size: .75em; }
+.loss::before { content: "▼ "; color: var(--down); font-size: .75em; }
+.waits { margin: 4px 0 0; padding: 0; list-style: none; }
+.waits li { padding: 3px 0; font-size: 14px; }
+.waits .shadow { color: var(--ink-2); }
+@media (max-width: 480px) { main { padding: 16px 12px 48px; } .card { padding: 14px; } }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; }
 svg { display: block; width: 100%; height: 240px; overflow: visible; }
 svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -64,19 +81,24 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospa
   <header>
     <h1>sal-trading <span id="label"></span></h1>
     <span class="state"><i id="dot"></i><span id="state">memuat</span></span>
-    <div class="ranges" role="group" aria-label="Rentang waktu">
-      <button data-days="7">7 hari</button><button data-days="30">30 hari</button><button data-days="90">90 hari</button><button data-days="0">Semua</button>
-    </div>
+    <span id="updated"></span>
+    <form id="out" method="post" action="/keluar" hidden><button>Keluar</button></form>
   </header>
   <div class="tiles" id="tiles"></div>
   <div class="two">
-    <figure class="card"><h2>Pertumbuhan akun</h2><p class="sub">Persen sejak bot pertama jalan, setoran dan penarikan tidak dihitung</p><div id="curve"></div><details><summary>Lihat sebagai tabel</summary><div class="scroll" id="curve-table"></div></details></figure>
+    <section class="card"><h2>Posisi terbuka</h2><div id="open"></div></section>
+    <section class="card"><h2>Yang ditunggu bot</h2><div id="waiting"></div></section>
+  </div>
+  <div class="ranges" role="group" aria-label="Rentang waktu grafik">
+    <button data-days="7">7 hari</button><button data-days="30">30 hari</button><button data-days="90">90 hari</button><button data-days="0">Semua</button>
+  </div>
+  <div class="two">
+    <figure class="card"><h2>Pertumbuhan akun</h2><p class="sub">Seluruh akun sejak bot pertama jalan, tanpa setoran dan penarikan</p><div id="curve"></div><details><summary>Lihat sebagai tabel</summary><div class="scroll" id="curve-table"></div></details></figure>
     <figure class="card"><h2>Hasil per hari trading</h2><p class="sub">Dalam R (1R = risiko satu trade), biru untung, merah rugi</p><div id="days"></div><details><summary>Lihat sebagai tabel</summary><div class="scroll" id="days-table"></div></details></figure>
   </div>
-  <section class="card"><h2>Posisi terbuka</h2><div class="scroll" id="open"></div></section>
   <div class="two">
-    <section class="card"><h2>Trade terakhir</h2><div class="scroll" id="trades"></div></section>
-    <section class="card"><h2>Sinyal 3 hari terakhir</h2><div class="scroll" id="signals"></div></section>
+    <section class="card"><h2>Trade terakhir</h2><p class="sub" id="total"></p><div id="trades"></div></section>
+    <section class="card"><h2>Sinyal 3 hari terakhir</h2><div id="signals"></div></section>
   </div>
   <section class="card"><h2>Catatan error terakhir</h2><div id="errors"></div></section>
 </main>
@@ -87,7 +109,7 @@ const NS = "http://www.w3.org/2000/svg";
 const num = (x, d = 2) => x.toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
 const signed = (x, d = 2) => (x > 0 ? "+" : "") + num(x, d);
 const wib = t => new Date(t * 1000).toLocaleString("id-ID", {timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
-const tip = $("tip");
+const tip = $("tip"), SHORT = 6;  // rows of a list before "lainnya"
 let state, days = 30;
 
 function el(tag, attributes = {}, text) {
@@ -130,6 +152,22 @@ function frame(target, low, high, label) {
   }
   target.replaceChildren(svg);
   return {svg, y, ...box};
+}
+function make(tag, text, name) { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (name) n.className = name; return n; }
+function list(target, rows, empty) {
+  if (!rows.length) return none(target, empty);
+  const wasOpen = target.querySelector("details")?.open;
+  const items = make("ul", undefined, "items"), rest = make("ul", undefined, "items");
+  for (const [i, {title, notes, value, extra, sign}] of rows.entries()) {
+    const item = make("li"), left = make("div"), right = make("div", undefined, "end");
+    left.append(make("b", title), ...notes.filter(Boolean).map(note => make("small", note)));
+    right.append(make("b", value, sign > 0 ? "gain" : sign < 0 ? "loss" : ""), ...(extra ? [make("small", extra)] : []));
+    item.append(left, right); (i < SHORT ? items : rest).append(item);
+  }
+  target.replaceChildren(items);
+  if (!rest.childElementCount) return;
+  const more = make("details"); more.open = wasOpen;
+  more.append(make("summary", `${rest.childElementCount} lainnya`), rest); target.append(more);
 }
 function none(target, text) { const p = document.createElement("p"); p.className = "empty"; p.textContent = text; target.replaceChildren(p); }
 
@@ -186,33 +224,52 @@ function drawDays(rows) {
 }
 
 function render() {
-  const age = state.now - (state.beat.time ?? 0), alive = age < 180, equity = state.beat.equity, rupiah = x => "Rp" + num(x * state.idr_rate, 0);
+  const age = state.now - (state.beat.time ?? 0), alive = age < 180, equity = state.beat.equity;
+  const rupiah = x => "Rp" + num(Math.abs(x * state.idr_rate), 0), money = x => (Math.round(x * state.idr_rate) > 0 ? "+" : Math.round(x * state.idr_rate) < 0 ? "-" : "") + rupiah(x);
   const [color, text] = !alive ? ["critical", "Bot mati sejak " + wib(state.beat.time ?? 0) + " WIB"] : !state.beat.online ? ["critical", "Broker terputus"] : state.halted ? ["critical", "Rem drawdown aktif"] : state.paused ? ["warning", "Dijeda"] : ["good", "Jalan"];
   $("label").textContent = "· " + state.label; $("state").textContent = text; $("dot").style.background = `var(--${color})`;
+  $("updated").textContent = "diperbarui " + new Date(state.now * 1000).toLocaleTimeString("id-ID", {timeZone: "Asia/Jakarta"});
+  $("out").hidden = !state.login;
+  const {total, ai} = state, room = Math.max(0, state.limits.daily_loss + state.day_change) * (equity ?? 0);
+  const won = total.trades ? `${total.trades} trade, menang ${num(total.wins / total.trades * 100, 0)}%` : "belum ada trade";
   const tiles = [
-    ["Ekuitas", equity == null ? "-" : `${num(equity)} ${state.currency}`, equity == null ? "" : "≈ " + rupiah(equity)],
-    ["Hari ini", signed(state.day_change * 100) + "%", `batas rugi -${num(state.limits.daily_loss * 100, 1)}%`],
-    ["Drawdown dari puncak", num(state.drawdown * 100, 1) + "%", `rem di ${num(state.limits.max_drawdown * 100, 0)}%`],
-    ["Posisi terbuka", String(state.open.length), `risiko ${num(state.open.reduce((a, p) => a + p.risk, 0))} ${state.currency}`],
+    ["Ekuitas", equity == null ? "-" : rupiah(equity), equity == null ? "" : `${num(equity)} ${state.currency}`],
+    ["Hari ini", state.today == null ? signed(state.day_change * 100) + "%" : money(state.today), `sisa batas rugi ${rupiah(room)}`],
+    ["Hasil bot", money(total.profit), won],
+    ["Turun dari puncak", num(state.drawdown * 100, 1) + "%", `berhenti entry di ${num(state.limits.max_drawdown * 100, 0)}%`],
+    ["Posisi terbuka", String(state.open.length), `risiko ${rupiah(state.open.reduce((a, p) => a + p.risk, 0))}`],
   ];
+  if (ai) tiles.push(["AI hari ini", `${ai.yes + ai.no + ai.silent} dicek`, `${ai.no} ditolak, Rp${num(ai.spent, 0)} dari Rp${num(ai.limit, 0)}`]);
   $("tiles").replaceChildren(...tiles.map(([name, value, note]) => {
-    const card = document.createElement("div"); card.className = "card tile";
-    for (const [tag, words] of [["span", name], ["b", value], ["span", note]]) { const n = document.createElement(tag); n.textContent = words; card.append(n); }
-    return card;
+    const card = make("div", undefined, "card tile"); card.append(make("span", name), make("b", value), make("span", note)); return card;
+  }));
+  list($("open"), state.open.map(p => ({
+    title: `${p.symbol} ${p.side} ${num(p.lots)} lot`,
+    notes: [p.engine, `masuk ${p.entry == null ? "-" : num(p.entry)}, SL ${num(p.stop)}`, `ditutup paling lambat ${p.closes} WIB`],
+    value: p.floating == null ? "-" : money(p.floating), extra: p.floating == null || !p.risk ? "" : signed(p.floating / p.risk) + "R", sign: p.floating ?? 0,
+  })), "Tidak ada posisi terbuka.");
+  const waits = Object.entries(alive ? state.waiting : {});
+  if (!waits.length) none($("waiting"), alive ? "Belum ada keterangan." : "Bot sedang mati.");
+  else $("waiting").replaceChildren(...waits.flatMap(([symbol, wait]) => {
+    const lines = make("ul", undefined, "waits");
+    for (const e of wait?.engines ?? []) lines.append(make("li", e.text + (e.mode === "shadow" ? " (catat saja)" : ""), e.mode));
+    return [make("h3", wait ? `${symbol} ${num(wait.close)}` : `${symbol}: data harga belum siap`), lines];
   }));
   const since = days ? state.now - days * 86400 : 0;
   drawCurve(state.curve.filter(p => p.time >= since));
   drawDays(days ? state.days.filter(d => (d.day + 1) * 86400 >= since) : state.days);
-  table($("open"), [["Simbol"], ["Arah"], ["Mesin"], ["Lot", 1], ["Masuk", 1], ["SL", 1], ["Risiko", 1], ["Ditutup"]], state.open.map(p => [p.symbol, p.side, p.engine, num(p.lots), p.entry == null ? "-" : num(p.entry), num(p.stop), num(p.risk), p.closes + " WIB"]), "Tidak ada posisi terbuka.");
-  table($("trades"), [["Selesai"], ["Simbol"], ["Mesin"], ["Arah"], ["R", 1], [state.currency, 1], ["Tutup karena"]], state.trades.map(t => [t.time, t.symbol, t.engine, t.side, signed(t.r), signed(t.profit), t.reason]), "Belum ada trade yang selesai.");
-  table($("signals"), [["Waktu"], ["Simbol"], ["Mesin"], ["Arah"], ["Hasil"]], state.signals.map(s => [s.time, s.symbol, s.engine, s.side, s.result]), "Belum ada sinyal.");
-  $("errors").replaceChildren(...(state.errors.length ? state.errors : ["Tidak ada."]).map(x => { const n = document.createElement(state.errors.length ? "pre" : "p"); if (!state.errors.length) n.className = "empty"; n.textContent = x; return n; }));
+  $("total").textContent = total.trades ? `Semua: ${won}, rata-rata ${signed(total.r / total.trades)}R` + (total.factor == null ? "" : `, profit factor ${num(total.factor)}`) : "";
+  list($("trades"), state.trades.map(t => ({title: `${t.symbol} ${t.side}`, notes: [t.engine, `${t.time} WIB, ${t.reason}`], value: money(t.profit), extra: signed(t.r) + "R", sign: t.profit})), "Belum ada trade yang selesai.");
+  list($("signals"), state.signals.map(s => ({title: `${s.symbol} ${s.side}: ${s.result}`, notes: [s.engine, s.ai], value: "", extra: s.time})), "Belum ada sinyal.");
+  $("errors").replaceChildren(...(state.errors.length ? state.errors.map(x => make("pre", x)) : [make("p", "Tidak ada.", "empty")]));
   document.querySelectorAll(".ranges button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.days === days));
 }
 async function load() {
   document.querySelector("main").classList.add("stale");
   try {
-    const answer = window.SAL_STATE ?? await (await fetch("/api/state")).json();
+    const reply = window.SAL_STATE ? null : await fetch("/api/state");
+    if (reply?.status === 401) { location.href = "/masuk"; return; }
+    const answer = window.SAL_STATE ?? await reply.json();
     if (answer.problem) { $("state").textContent = answer.problem; return; }
     state = answer; render();
   } catch { $("state").textContent = "Halaman ini terputus dari program dashboard"; $("dot").style.background = "var(--critical)"; }

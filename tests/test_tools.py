@@ -16,6 +16,7 @@ from sal.broker.base import MAGIC, BrokerError, Order, SetupError
 from sal.broker.replay import ReplayBroker
 from sal.check import Report, check
 from sal.config import parse_config
+from sal.dashboard.door import Door
 from sal.data import binance
 from sal.notify.telegram import TelegramError
 from sal.runtime.journal import Journal
@@ -135,6 +136,30 @@ def test_telegram_setup_from_a_file(tmp_path, monkeypatch, capsys):
     assert saved == {"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "7"}
     assert api.sent[0]["chat_id"] == 7
     assert TOKEN not in capsys.readouterr().out
+
+
+def test_page_password_is_shown_or_sent(tmp_path, monkeypatch, capsys):
+    sent = []
+    api = SimpleNamespace(call=lambda method, **values: sent.append((method, values)))
+    monkeypatch.setattr(cli, "load_config", lambda _: make_config(tmp_path))
+    monkeypatch.setattr(cli, "load_secrets", lambda _: {"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "42"})
+    monkeypatch.setattr(cli, "make_api", lambda secrets: api if secrets else None)
+
+    assert cli.main(["web-password"]) == 0
+    shown = capsys.readouterr().out.splitlines()[0].rpartition(" ")[2]
+    assert Door(tmp_path / "web.json").enter("a", shown) and not sent
+
+    assert cli.main(["web-password", "--send", "https://203.0.113.7"]) == 0
+    method, values = sent[0]
+    password = values["text"].partition("<code>")[2].partition("</code>")[0]
+    assert method == "sendMessage" and values["chat_id"] == 42 and "https://203.0.113.7" in values["text"]
+    assert password not in capsys.readouterr().out
+    assert Door(tmp_path / "web.json").enter("a", password)
+    assert not Door(tmp_path / "web.json").enter("a", shown)
+
+    monkeypatch.setattr(cli, "load_secrets", lambda _: {})
+    assert cli.main(["web-password", "--send", "https://203.0.113.7"]) == 2
+    assert Door(tmp_path / "web.json").enter("a", password)  # nothing changed
 
 
 def test_nonsense_is_not_accepted_as_a_token(tmp_path, monkeypatch, capsys):

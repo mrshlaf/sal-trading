@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Masuk · sal-trading</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: light-dark(#f9f9f9, #0b0b0b);
+  --surface: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --ink-2: light-dark(#666666, #9c9c9c);
+  --ring: light-dark(rgba(11,11,11,.14), rgba(255,255,255,.16));
+  --button: light-dark(#1c66ba, #2273c7);
+  --critical: light-dark(#c42b2c, #f07a7b);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--plane); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+form { width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 24px; }
+h1 { font-size: 20px; margin: 0 0 16px; }
+label { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 6px; }
+input, button { width: 100%; font: inherit; border-radius: 8px; padding: 12px; }
+input { color: var(--ink); background: var(--plane); border: 1px solid var(--ring); }
+button { margin-top: 12px; border: 0; background: var(--button); color: #fff; font-weight: 600; cursor: pointer; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--button); outline-offset: 2px; }
+p { font-size: 14px; margin: 12px 0 0; color: var(--ink-2); }
+p[role=alert] { color: var(--critical); }
+</style>
+</head>
+<body>
+<form method="post" action="/masuk">
+  <h1>sal-trading</h1>
+  <label for="sandi">Sandi</label>
+  <input id="sandi" name="sandi" type="password" autocomplete="current-password" maxlength="100" required autofocus>
+  <button>Masuk</button>
+  <!--pesan-->
+</form>
+</body>
+</html>

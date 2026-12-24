@@ -291,7 +291,7 @@ Tidak ada satu baris pun kode atau aturan trading dari bot lama. Yang dibawa han
 | Audit CSV | 📈 Audit CSV |
 | Log error dan bersihkan log | ⚠️ Log Error, 🧹 Bersihkan Log (diarsipkan, tidak dihapus) |
 | Kunci darurat, buka kunci, reset risk | 🛑 Kunci Darurat, 🟢 Buka Kunci, 🔄 Reset Risk, dengan konfirmasi |
-| Dashboard | halaman pantau, hanya bisa dibuka dari komputer itu sendiri |
+| Dashboard | halaman pantau yang hanya bisa dilihat. Dari luar komputer itu lewat HTTPS dan sandi |
 
 Yang sengaja **tidak** dibuat:
 

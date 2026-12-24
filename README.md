@@ -49,7 +49,7 @@ Panduan lengkap, termasuk cara membuat akun demo dan memasang di VPS, ada di [do
 
 Tanpa diminta, bot mengirim laporan harian jam 06.00 WIB, rekap mingguan dan bulanan, kabar setiap posisi dibuka dan ditutup, dan peringatan kalau ada yang rusak atau hasilnya sudah di luar batas wajar.
 
-Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` (halaman pantau), `sal download`, `sal backtest`, `sal rehearse`.
+Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` ([halaman pantau](docs/OPERASI.md#7-halaman-pantau), bisa juga dari HP), `sal download`, `sal backtest`, `sal rehearse`.
 
 ## Isi repo
 
