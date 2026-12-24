@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sal-trading</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: light-dark(#f9f9f9, #0b0b0b);
+  --surface: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --ink-2: light-dark(#666666, #9c9c9c);
+  --grid: light-dark(#e7e7e7, #303030);
+  --axis: light-dark(#c2c2c2, #474747);
+  --ring: light-dark(rgba(11,11,11,.10), rgba(255,255,255,.10));
+  --up: light-dark(#257de0, #338ced);
+  --down: light-dark(#ec4647, #eb6263);
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 12px; }
+.state { display: inline-flex; align-items: center; gap: 8px; }
+.state i { width: 10px; height: 10px; border-radius: 50%; }
+.ranges { margin-left: auto; display: flex; gap: 4px; }
+.ranges button { font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.ranges button:hover { background: var(--ring); }
+.ranges button[aria-pressed=true] { color: var(--ink); background: var(--ring); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; min-width: 0; margin: 0 0 12px; }
+.tiles .card { margin: 0; }
+.tile span { color: var(--ink-2); font-size: 13px; }
+.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; }
+svg { display: block; width: 100%; height: 240px; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .value { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { color: var(--ink-2); font-weight: 500; text-align: left; }
+th, td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td.n, th.n { text-align: right; }
+.empty { color: var(--ink-2); margin: 8px 0; }
+details { margin-top: 10px; font-size: 13px; }
+summary { color: var(--ink-2); cursor: pointer; }
+details .scroll { max-height: 260px; overflow-y: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, Consolas, monospace; margin: 0 0 12px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 8px 10px; font-size: 13px; opacity: 0; z-index: 2; }
+#tip b { display: block; font-size: 15px; }
+#tip span { color: var(--ink-2); display: block; }
+.stale { opacity: .6; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>sal-trading <span id="label"></span></h1>
+    <span class="state"><i id="dot"></i><span id="state">memuat</span></span>
+    <div class="ranges" role="group" aria-label="Rentang waktu">
+      <button data-days="7">7 hari</button><button data-days="30">30 hari</button><button data-days="90">90 hari</button><button data-days="0">Semua</button>
+    </div>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div class="two">
+    <figure class="card"><h2>Pertumbuhan akun</h2><p class="sub">Persen sejak bot pertama jalan, setoran dan penarikan tidak dihitung</p><div id="curve"></div><details><summary>Lihat sebagai tabel</summary><div class="scroll" id="curve-table"></div></details></figure>
+    <figure class="card"><h2>Hasil per hari trading</h2><p class="sub">Dalam R (1R = risiko satu trade), biru untung, merah rugi</p><div id="days"></div><details><summary>Lihat sebagai tabel</summary><div class="scroll" id="days-table"></div></details></figure>
+  </div>
+  <section class="card"><h2>Posisi terbuka</h2><div class="scroll" id="open"></div></section>
+  <div class="two">
+    <section class="card"><h2>Trade terakhir</h2><div class="scroll" id="trades"></div></section>
+    <section class="card"><h2>Sinyal 3 hari terakhir</h2><div class="scroll" id="signals"></div></section>
+  </div>
+  <section class="card"><h2>Catatan error terakhir</h2><div id="errors"></div></section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const num = (x, d = 2) => x.toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
+const signed = (x, d = 2) => (x > 0 ? "+" : "") + num(x, d);
+const wib = t => new Date(t * 1000).toLocaleString("id-ID", {timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+const tip = $("tip");
+let state, days = 30;
+
+function el(tag, attributes = {}, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function showTip(x, y, value, lines) {
+  tip.replaceChildren();
+  const b = document.createElement("b"); b.textContent = value; tip.append(b);
+  for (const line of lines) { const s = document.createElement("span"); s.textContent = line; tip.append(s); }
+  const box = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - box.width - 8)) + "px";
+  tip.style.top = Math.max(8, y - box.height - 10) + "px";
+  tip.style.opacity = 1;
+}
+const hideTip = () => { tip.style.opacity = 0; };
+
+function table(target, heads, rows, empty) {
+  target.replaceChildren();
+  if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = empty; target.append(p); return; }
+  const t = document.createElement("table"), head = t.createTHead().insertRow(), body = t.createTBody();
+  for (const [name, numeric] of heads) { const th = document.createElement("th"); th.textContent = name; if (numeric) th.className = "n"; head.append(th); }
+  for (const row of rows) { const tr = body.insertRow(); row.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (heads[i][1]) td.className = "n"; }); }
+  target.append(t);
+}
+function ticks(low, high) {
+  const step = [1, 2, 5, 10].map(m => m * 10 ** Math.floor(Math.log10((high - low) / 4))).find(s => (high - low) / s <= 5);
+  const out = []; for (let v = Math.ceil(low / step) * step; v <= high + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+function frame(target, low, high, label) {
+  const W = Math.max(320, target.clientWidth), H = 240, box = {l: 44, r: 12, t: 14, b: 24, W, H};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label});
+  const y = v => box.t + (high - v) / (high - low) * (H - box.t - box.b);
+  for (const v of ticks(low, high)) {
+    svg.append(el("line", {x1: box.l, x2: W - box.r, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)"}));
+    svg.append(el("text", {x: box.l - 8, y: y(v) + 4, "text-anchor": "end"}, num(v, Number.isInteger(v) ? 0 : 1)));
+  }
+  target.replaceChildren(svg);
+  return {svg, y, ...box};
+}
+function none(target, text) { const p = document.createElement("p"); p.className = "empty"; p.textContent = text; target.replaceChildren(p); }
+
+function drawCurve(points) {
+  const target = $("curve");
+  table($("curve-table"), [["Waktu"], ["Tumbuh %", 1], ["Ekuitas", 1], ["Drawdown %", 1]], points.slice().reverse().map(p => [wib(p.time), signed(p.growth), num(p.equity), num(p.drawdown * 100, 1)]), "Belum ada data");
+  if (points.length < 2) return none(target, "Grafik muncul setelah bot jalan beberapa menit.");
+  const values = points.map(p => p.growth), span = Math.max(1, Math.max(...values, 0) - Math.min(...values, 0));
+  const f = frame(target, Math.min(...values, 0) - span * .06, Math.max(...values, 0) + span * .06, "Grafik garis pertumbuhan akun dalam persen");
+  const t0 = points[0].time, t1 = points.at(-1).time, x = t => f.l + (t - t0) / (t1 - t0) * (f.W - f.l - f.r);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.time).toFixed(1)},${f.y(p.growth).toFixed(1)}`).join("");
+  f.svg.append(el("path", {d: `${path}L${x(t1)},${f.y(0)}L${x(t0)},${f.y(0)}Z`, fill: "var(--up)", opacity: .1}));
+  f.svg.append(el("path", {d: path, fill: "none", stroke: "var(--up)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+  const last = points.at(-1), lx = x(last.time), ly = f.y(last.growth);
+  f.svg.append(el("circle", {cx: lx, cy: ly, r: 4.5, fill: "var(--up)", stroke: "var(--surface)", "stroke-width": 2}));
+  const highest = Math.min(...points.filter(p => x(p.time) > lx - 64).map(p => f.y(p.growth)));  // keep the label off the line
+  f.svg.append(el("text", {x: lx + 6, y: Math.max(12, highest - 10), "text-anchor": "end", class: "value"}, signed(last.growth) + "%"));
+  for (const [t, anchor] of [[t0, "start"], [t1, "end"]]) f.svg.append(el("text", {x: x(t), y: f.H - 6, "text-anchor": anchor}, wib(t)));
+  const cross = el("line", {y1: f.t, y2: f.H - f.b, stroke: "var(--axis)", opacity: 0}), dot = el("circle", {r: 4.5, fill: "var(--up)", stroke: "var(--surface)", "stroke-width": 2, opacity: 0});
+  const area = el("rect", {x: f.l, y: f.t, width: f.W - f.l - f.r, height: f.H - f.t - f.b, fill: "transparent"});
+  area.addEventListener("pointermove", e => {
+    const r = f.svg.getBoundingClientRect(), at = t0 + ((e.clientX - r.left) / r.width * f.W - f.l) / (f.W - f.l - f.r) * (t1 - t0);
+    const p = points.reduce((a, b) => Math.abs(b.time - at) < Math.abs(a.time - at) ? b : a), px = x(p.time);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", f.y(p.growth));
+    cross.setAttribute("opacity", 1); dot.setAttribute("opacity", 1);
+    showTip(e.clientX, e.clientY, signed(p.growth) + "%", [wib(p.time) + " WIB", `ekuitas ${num(p.equity)} ${state.currency}`, `drawdown ${num(p.drawdown * 100, 1)}%`]);
+  });
+  area.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); });
+  f.svg.append(cross, dot, area);
+}
+
+function drawDays(rows) {
+  const target = $("days");
+  table($("days-table"), [["Hari"], ["Trade", 1], ["R", 1], [state.currency, 1], ["R menurut aturan", 1]], rows.slice().reverse().map(d => [d.name, d.trades, d.trades ? signed(d.r) : "-", d.trades ? signed(d.profit) : "-", d.paper === null ? "-" : signed(d.paper)]), "Belum ada data");
+  if (!rows.some(d => d.trades)) return none(target, "Belum ada trade yang selesai di rentang ini.");
+  const top = Math.max(1, ...rows.map(d => d.r)), bottom = Math.min(-1, ...rows.map(d => d.r));
+  const f = frame(target, bottom * 1.08, top * 1.08, "Grafik batang hasil per hari dalam R");
+  const slot = (f.W - f.l - f.r) / rows.length, width = Math.min(24, Math.max(2, slot - 2));
+  const best = rows.reduce((a, b) => b.r > a.r ? b : a);
+  rows.forEach((d, i) => {
+    const cx = f.l + slot * (i + .5), y0 = f.y(0), y1 = f.y(d.r), h = Math.abs(y1 - y0), r = Math.min(4, h, width / 2), s = d.r >= 0 ? 1 : -1;
+    const g = el("g", {tabindex: 0, role: "img", "aria-label": `${d.name}: ${signed(d.r)}R dari ${d.trades} trade`});
+    g.append(el("rect", {x: f.l + slot * i, y: f.t, width: slot, height: f.H - f.t - f.b, fill: "transparent"}));
+    if (d.trades) g.append(el("path", {fill: s > 0 ? "var(--up)" : "var(--down)", d: `M${cx - width / 2},${y0}V${y1 + s * r}Q${cx - width / 2},${y1} ${cx - width / 2 + r},${y1}H${cx + width / 2 - r}Q${cx + width / 2},${y1} ${cx + width / 2},${y1 + s * r}V${y0}Z`}));
+    const lines = [`${d.trades} trade, ${signed(d.profit)} ${state.currency}`, d.paper === null ? "menurut aturan: belum dihitung" : `menurut aturan ${signed(d.paper)}R`];
+    const show = (x, y) => { g.style.opacity = .8; showTip(x, y, signed(d.r) + "R", [d.name, ...lines]); };
+    g.addEventListener("pointermove", e => show(e.clientX, e.clientY));
+    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); show(b.x, b.y + b.height / 2); });
+    for (const name of ["pointerleave", "blur"]) g.addEventListener(name, () => { g.style.opacity = 1; hideTip(); });
+    if (d === best && d.r > 0) g.append(el("text", {x: Math.min(cx, f.W - 24), y: y1 - 6, "text-anchor": "middle", class: "value"}, signed(d.r, 1)));
+    f.svg.append(g);
+  });
+  f.svg.append(el("text", {x: f.l, y: f.H - 6}, rows[0].name), el("text", {x: f.W - f.r, y: f.H - 6, "text-anchor": "end"}, rows.at(-1).name));
+}
+
+function render() {
+  const age = state.now - (state.beat.time ?? 0), alive = age < 180, equity = state.beat.equity, rupiah = x => "Rp" + num(x * state.idr_rate, 0);
+  const [color, text] = !alive ? ["critical", "Bot mati sejak " + wib(state.beat.time ?? 0) + " WIB"] : !state.beat.online ? ["critical", "Broker terputus"] : state.halted ? ["critical", "Rem drawdown aktif"] : state.paused ? ["warning", "Dijeda"] : ["good", "Jalan"];
+  $("label").textContent = "· " + state.label; $("state").textContent = text; $("dot").style.background = `var(--${color})`;
+  const tiles = [
+    ["Ekuitas", equity == null ? "-" : `${num(equity)} ${state.currency}`, equity == null ? "" : "≈ " + rupiah(equity)],
+    ["Hari ini", signed(state.day_change * 100) + "%", `batas rugi -${num(state.limits.daily_loss * 100, 1)}%`],
+    ["Drawdown dari puncak", num(state.drawdown * 100, 1) + "%", `rem di ${num(state.limits.max_drawdown * 100, 0)}%`],
+    ["Posisi terbuka", String(state.open.length), `risiko ${num(state.open.reduce((a, p) => a + p.risk, 0))} ${state.currency}`],
+  ];
+  $("tiles").replaceChildren(...tiles.map(([name, value, note]) => {
+    const card = document.createElement("div"); card.className = "card tile";
+    for (const [tag, words] of [["span", name], ["b", value], ["span", note]]) { const n = document.createElement(tag); n.textContent = words; card.append(n); }
+    return card;
+  }));
+  const since = days ? state.now - days * 86400 : 0;
+  drawCurve(state.curve.filter(p => p.time >= since));
+  drawDays(days ? state.days.filter(d => (d.day + 1) * 86400 >= since) : state.days);
+  table($("open"), [["Simbol"], ["Arah"], ["Mesin"], ["Lot", 1], ["Masuk", 1], ["SL", 1], ["Risiko", 1], ["Ditutup"]], state.open.map(p => [p.symbol, p.side, p.engine, num(p.lots), p.entry == null ? "-" : num(p.entry), num(p.stop), num(p.risk), p.closes + " WIB"]), "Tidak ada posisi terbuka.");
+  table($("trades"), [["Selesai"], ["Simbol"], ["Mesin"], ["Arah"], ["R", 1], [state.currency, 1], ["Tutup karena"]], state.trades.map(t => [t.time, t.symbol, t.engine, t.side, signed(t.r), signed(t.profit), t.reason]), "Belum ada trade yang selesai.");
+  table($("signals"), [["Waktu"], ["Simbol"], ["Mesin"], ["Arah"], ["Hasil"]], state.signals.map(s => [s.time, s.symbol, s.engine, s.side, s.result]), "Belum ada sinyal.");
+  $("errors").replaceChildren(...(state.errors.length ? state.errors : ["Tidak ada."]).map(x => { const n = document.createElement(state.errors.length ? "pre" : "p"); if (!state.errors.length) n.className = "empty"; n.textContent = x; return n; }));
+  document.querySelectorAll(".ranges button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.days === days));
+}
+async function load() {
+  document.querySelector("main").classList.add("stale");
+  try {
+    const answer = window.SAL_STATE ?? await (await fetch("/api/state")).json();
+    if (answer.problem) { $("state").textContent = answer.problem; return; }
+    state = answer; render();
+  } catch { $("state").textContent = "Halaman ini terputus dari program dashboard"; $("dot").style.background = "var(--critical)"; }
+  finally { document.querySelector("main").classList.remove("stale"); }
+}
+document.querySelectorAll(".ranges button").forEach(b => b.addEventListener("click", () => { days = +b.dataset.days; if (state) render(); }));
+addEventListener("resize", () => state && render());
+load(); setInterval(load, 15000);
+</script>
+</body>
+</html>
