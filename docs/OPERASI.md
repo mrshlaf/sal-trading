@@ -8,6 +8,7 @@
 6. [Kebiasaan harian](#6-kebiasaan-harian)
 7. [Halaman pantau](#7-halaman-pantau)
 8. [Pasang di VPS Ubuntu](#8-pasang-di-vps-ubuntu)
+   - [Profil pantau: menumpang di terminal bot lain](#profil-pantau-menumpang-di-terminal-bot-lain)
 9. [Pindah ke uang asli](#9-pindah-ke-uang-asli)
 10. [Memperbarui dan cadangan](#10-memperbarui-dan-cadangan)
 11. [Kalau ada masalah](#11-kalau-ada-masalah)
@@ -153,6 +154,30 @@ journalctl -u sal-trading@demo -f
 ```
 
 Layar virtual harus hidup lagi setelah VPS dinyalakan ulang. File layanan menunggu `mt5-display.service`; kalau layanan layarmu bernama lain, ganti di `sal-trading@.service`.
+
+### Profil pantau: menumpang di terminal bot lain
+
+Kalau terminal di VPS sudah dipakai bot lain, bot ini bisa ikut **membaca** harga dari terminal itu tanpa password dan tanpa mengirim apa pun. Semua sinyal dicatat, dan hasilnya dihitung setiap pagi di laporan harian. Perintah order, tutup, dan ubah SL ditolak di kode, sebelum sampai ke MT5.
+
+Ini satu-satunya keadaan di mana Wine prefix bot lain boleh dipakai, karena Python harus satu prefix dengan terminalnya. Isi `.env.pantau`:
+
+```
+TELEGRAM_TOKEN=...
+TELEGRAM_CHAT_ID=...
+MT5_LOGIN=...        # nomor akun yang sedang login, sebagai pengaman
+MT5_PATH=C:\Program Files\MetaTrader 5 EXNESS\terminal64.exe
+```
+
+Jangan isi `MT5_PASSWORD` atau `MT5_DEDICATED`. Lalu:
+
+```bash
+SAL_WINEPREFIX=~/.wine-mt5 deploy/run.sh pantau check
+sudo cp deploy/sal-pantau.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now sal-pantau
+```
+
+Yang **tidak** diukur profil ini: slip saat order masuk, slip SL, dan order yang ditolak. Jadi ia tidak menggantikan tahap demo.
 
 ## 9. Pindah ke uang asli
 

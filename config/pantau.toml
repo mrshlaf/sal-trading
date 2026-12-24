@@ -1,0 +1,28 @@
+# Profil pantau: menumpang di terminal MT5 yang sedang dipakai bot lain.
+# Bot mencatat sinyal dan menghitung hasilnya, tapi tidak bisa mengirim, menutup, atau mengubah order apa pun.
+# Angka di bagian [risk] tidak dipakai, karena tidak ada posisi yang dibuka.
+
+account = "live"
+watch_only = true
+idr_rate = 165      # Rp per 1 USC
+
+suffixes = ["c", "m", ""]
+
+[symbols.BTCUSD]
+A = "shadow"
+B = "shadow"
+C = "shadow"
+
+[symbols.ETHUSD]
+A = "shadow"
+B = "shadow"
+C = "shadow"
+
+[risk]
+risk_per_trade_pct = 0.35
+max_open_risk_pct = 1.5
+
+[reports]
+daily = "06:00"
+error_alert_minutes = 30
+backups = 30

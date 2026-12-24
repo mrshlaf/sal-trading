@@ -71,6 +71,8 @@ class Commands:
             return "rem drawdown aktif, tidak buka posisi baru"
         if journal.get("paused"):
             return "dijeda, tidak buka posisi baru"
+        if bot.config.watch_only:
+            return "hanya memantau, tidak bisa mengirim order"
         if not bot.may_trade():
             return "hanya mencatat sinyal, uang asli belum diizinkan"
         return "jalan"

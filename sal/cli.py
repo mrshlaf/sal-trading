@@ -48,7 +48,7 @@ def _parser() -> argparse.ArgumentParser:
         sub = commands.add_parser(name, help=text, description=text)
         sub.set_defaults(work=work)
         if profile:
-            sub.add_argument("--profile", default="demo", help="nama file di folder config (demo atau live)")
+            sub.add_argument("--profile", default="demo", help="nama file di folder config (demo, live, atau pantau)")
         return sub
 
     add("check", check, "periksa semua sebelum bot jalan, tanpa mengirim order")
@@ -102,6 +102,8 @@ def make_broker(config: Config, secrets: dict[str, str]) -> Broker:
     if login and not login.isdigit():
         raise ConfigError("MT5_LOGIN harus berisi angka")
     dedicated = secrets.get("MT5_DEDICATED") == "1"
+    if dedicated and config.watch_only:
+        raise ConfigError("Profil pantau menumpang di terminal bot lain, jadi MT5_DEDICATED tidak boleh diisi")
     needed = [name for name in ("MT5_PATH", "MT5_LOGIN", "MT5_PASSWORD", "MT5_SERVER") if not secrets.get(name)]
     if dedicated and needed:
         raise ConfigError(f"MT5_DEDICATED=1 juga butuh {', '.join(needed)}")
@@ -115,6 +117,7 @@ def make_broker(config: Config, secrets: dict[str, str]) -> Broker:
         path=secrets.get("MT5_PATH"),
         portable=secrets.get("MT5_PORTABLE") == "1",
         dedicated=dedicated,
+        read_only=config.watch_only,
     )
 
 
@@ -144,7 +147,7 @@ def open_journal(config: Config, read_only: bool = True):
 def _cards(config: Config, currency: str | None = None):
     from sal.notify.cards import Cards
 
-    return Cards("LIVE" if config.live else "DEMO", currency or "USC", config.idr_rate)
+    return Cards(config.label, currency or "USC", config.idr_rate)
 
 
 def _say(text: str) -> None:

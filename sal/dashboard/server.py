@@ -37,7 +37,7 @@ def read_state(config: Config, now: int) -> dict:
         thin = max(1, len(curve) // MAX_POINTS)
         performance = journal.get("performance") or {}
         return {
-            "label": "LIVE" if config.live else "DEMO",
+            "label": config.label,
             "currency": beat.get("currency") or "USC",
             "idr_rate": config.idr_rate,
             "now": now,

@@ -1,0 +1,27 @@
+# Profil pantau di VPS yang terminal MT5-nya dipakai bot lain. Hanya membaca, tidak bisa mengirim order.
+# BindsTo: kalau terminal berhenti, pantau ikut berhenti, supaya ia tidak pernah membuka terminal sendiri.
+[Unit]
+Description=sal-trading (pantau, hanya membaca)
+After=mt5-terminal.service
+BindsTo=mt5-terminal.service
+StartLimitIntervalSec=0
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sal-trading
+Environment=SAL_WINEPREFIX=/home/ubuntu/.wine-mt5
+ExecStart=/home/ubuntu/sal-trading/deploy/run.sh pantau
+Restart=always
+RestartSec=30
+RestartPreventExitStatus=2 3
+KillSignal=SIGINT
+TimeoutStopSec=30
+NoNewPrivileges=true
+UMask=0077
+# Bot lama yang memegang uang selalu didahulukan.
+Nice=10
+CPUQuota=60%
+MemoryMax=700M
+
+[Install]
+WantedBy=mt5-terminal.service

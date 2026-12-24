@@ -65,6 +65,18 @@ def test_armed_must_be_a_real_true(tmp_path):
     assert not parse_config("x", {**MINIMAL, "armed": "yes"}, tmp_path).armed
 
 
+def test_the_watching_profile_cannot_trade(tmp_path):
+    watch = load_config("pantau")
+    assert watch.watch_only and watch.live and not watch.armed
+    assert {mode for engines in watch.symbols.values() for mode in engines.values()} == {"shadow"}
+    with pytest.raises(ConfigError, match="bersamaan"):
+        parse_config("x", {**MINIMAL, "watch_only": True, "armed": True}, tmp_path)
+    with pytest.raises(ConfigError, match="true atau false"):
+        parse_config("x", {**MINIMAL, "watch_only": "yes"}, tmp_path)
+    with pytest.raises(ConfigError, match="MT5_DEDICATED"):
+        cli.make_broker(watch, {"MT5_DEDICATED": "1"})
+
+
 def test_clock_minutes():
     assert clock_minutes("06:05") == 365
 

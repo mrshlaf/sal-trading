@@ -64,6 +64,7 @@ class MT5Broker:
         path: str | None = None,
         portable: bool = False,
         dedicated: bool = False,
+        read_only: bool = False,
         api: ModuleType | Any | None = None,
         clock=time.time,
         sleep=time.sleep,
@@ -77,6 +78,7 @@ class MT5Broker:
         self._symbols, self._demo, self._suffixes = symbols, demo, suffixes
         self._login, self._password, self._server = login, password, server
         self._path, self._portable, self._dedicated = path, portable, dedicated
+        self._read_only = read_only
         self._names: dict[str, str] = {}
         self._bases: dict[str, str] = {}
 
@@ -347,6 +349,8 @@ class MT5Broker:
 
     def _send(self, request: dict) -> tuple[int | None, Any, str]:
         """(return code, answer, text). Code None means that nobody knows what happened."""
+        if self._read_only:  # every order, close and stop change passes through here
+            return -1, None, "profil ini hanya memantau, tidak ada yang dikirim ke broker"
         answer = self._api.order_send(request)
         if answer is None:
             code, text = self._api.last_error()

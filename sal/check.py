@@ -68,7 +68,9 @@ def _check_telegram(secrets: dict[str, str], telegram: Api | None, out: Report) 
 
 
 def _check_live(config: Config, secrets: dict[str, str], login: int, out: Report) -> None:
-    if config.armed and secrets.get("LIVE_CONFIRM") == str(login):
+    if config.watch_only:
+        out.line(GOOD, "Hanya memantau: bot tidak bisa mengirim order ke akun ini")
+    elif config.armed and secrets.get("LIVE_CONFIRM") == str(login):
         out.line(WARN, "UANG ASLI diizinkan. Bot akan mengirim order sungguhan.")
     else:
         out.line(WARN, "Uang asli masih terkunci, bot hanya mencatat sinyal.")

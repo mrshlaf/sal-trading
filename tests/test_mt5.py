@@ -387,3 +387,13 @@ def test_cash_flows():
         Terminal(deals=[deal(1, 0, 0, type=2, profit=500.0), deal(2, 0, 101.0), deal(3, 0, 0, type=2, profit=-50)])
     )
     assert b.cash_flows(NOW) == {1: 500.0, 3: -50}
+
+
+def test_read_only_sends_nothing_at_all():
+    api = Terminal(open_positions=[position()])
+    b = broker(api, read_only=True)
+    held = b.positions()[0]
+    for result in (b.open(ORDER), b.close(held), b.set_stop(held, 95.0)):
+        assert result.status == REJECTED
+        assert "memantau" in result.detail
+    assert api.requests == []

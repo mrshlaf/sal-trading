@@ -65,7 +65,7 @@ class Bot:
         self.config, self.broker, self.journal, self.messenger = config, broker, journal, messenger
         self.now_from = clock_now
         self.live_confirm = live_confirm
-        self.cards = Cards("LIVE" if config.live else "DEMO", idr_rate=config.idr_rate)
+        self.cards = Cards(config.label, idr_rate=config.idr_rate)
         self.commands = Commands(self)
         self.stopping = threading.Event()
 
@@ -197,7 +197,11 @@ class Bot:
             if signal["decision"] == "new":  # the previous run stopped while it was thinking about this one
                 self.journal.decide(signal["id"], "missed", "late")
         modes = "\n".join(f"{symbol}: {engine_modes(modes)}" for symbol, modes in self.config.symbols.items())
-        note = "\n⚠️ Uang asli belum diizinkan, jadi bot hanya mencatat sinyal." if not self.may_trade() else ""
+        note = ""
+        if self.config.watch_only:
+            note = "\n👀 Hanya memantau. Bot mencatat sinyal dan tidak bisa mengirim order ke akun ini."
+        elif not self.may_trade():
+            note = "\n⚠️ Uang asli belum diizinkan, jadi bot hanya mencatat sinyal."
         self.messenger.send(
             f"🤖 <b>Bot hidup</b> · {self.cards.label} · versi {__version__}\n{modes}\n"
             f"Risiko {percent(self.config.limits.risk_per_trade)} per trade · {self.cards.session_hours(now)}{note}"
@@ -205,6 +209,8 @@ class Bot:
 
     def may_trade(self) -> bool:
         """Real money needs two separate decisions: armed = true in the config and the login in LIVE_CONFIRM."""
+        if self.config.watch_only:
+            return False
         if not self.config.live:
             return True
         return bool(self.config.armed and self.account and self.live_confirm == str(self.account.login))
@@ -355,10 +361,13 @@ class Bot:
     # --- account brakes
 
     def _protect(self, now: int) -> None:
-        if not self._due("account", now, ACCOUNT_EVERY) and self.performance:
+        if not self._due("account", now, ACCOUNT_EVERY) and (self.performance or self.config.watch_only):
             return
         account = self.broker.account()
         self._check_owner(account)
+        if self.config.watch_only:  # the profit and loss of this account are made by somebody else
+            self.account = account
+            return
         deposits = self._new_deposits(now)
         flow = sum(deposits.values())
         if self._halfway(account.equity, flow):

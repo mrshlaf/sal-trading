@@ -48,7 +48,7 @@ Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` (hala
 ## Isi repo
 
 ```
-config/        pengaturan profil demo dan live
+config/        pengaturan profil demo, live, dan pantau (hanya membaca)
 sal/core/      aturan strategi, ukuran lot, rem akun (tanpa ketergantungan apa pun)
 sal/broker/    sambungan MT5, dan broker tiruan untuk tes
 sal/runtime/   bot, jurnal, log, perintah

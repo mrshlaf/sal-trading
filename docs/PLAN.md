@@ -155,7 +155,7 @@ Lima prinsip yang dipegang kode:
 2. **Tidak ada jawaban bukan berarti tidak ada posisi.** Kesalahan membaca tidak pernah dianggap daftar kosong.
 3. **Order yang nasibnya tidak jelas dicari, tidak dikirim ulang.** Setiap sinyal punya label tetap, jadi tidak bisa dobel walau bot dihidupkan ulang.
 4. **Satu aturan, satu kode.** Backtest, gladi resik, dan bot asli memakai mesin sinyal yang sama.
-5. **Uang asli butuh dua kunci**: `armed = true` di `config/live.toml`, dan nomor akun di `.env.live`.
+5. **Uang asli butuh dua kunci**: `armed = true` di `config/live.toml`, dan nomor akun di `.env.live`. Profil `pantau` tidak punya kunci sama sekali: ia hanya bisa membaca.
 
 Setiap pagi bot mengulang hari kemarin dari data broker dan membandingkannya dengan sinyal yang ia lihat sendiri. Hasilnya muncul di laporan harian.
 
