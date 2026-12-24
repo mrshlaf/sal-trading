@@ -56,7 +56,7 @@ class MT5Broker:
         self,
         symbols: list[str],
         *,
-        demo: bool,
+        demo: bool | None,  # None accepts any account, for a read-only visitor
         suffixes: tuple[str, ...] = ("c", "m", ""),
         login: int | None = None,
         password: str | None = None,
@@ -105,9 +105,9 @@ class MT5Broker:
                 f"Terminal ini sedang login ke akun …{info.login % 1000:03d}, bukan akun yang diatur. "
                 "Bot tidak akan mengganti akun yang sedang dipakai. Pasang terminal MT5 terpisah dan isi MT5_PATH."
             )
-        if self._demo and info.trade_mode != 0:
+        if self._demo is True and info.trade_mode != 0:
             raise SetupError("Profil ini hanya untuk akun DEMO, tapi terminal login ke akun uang asli.")
-        if not self._demo and info.trade_mode != 2:
+        if self._demo is False and info.trade_mode != 2:
             raise SetupError("Profil ini untuk akun live, tapi terminal login ke akun demo.")
         if info.margin_mode != 2:
             raise SetupError("Akun harus bertipe hedging, karena dua mesin bisa punya posisi berlawanan.")
@@ -350,7 +350,7 @@ class MT5Broker:
     def _send(self, request: dict) -> tuple[int | None, Any, str]:
         """(return code, answer, text). Code None means that nobody knows what happened."""
         if self._read_only:  # every order, close and stop change passes through here
-            return -1, None, "profil ini hanya memantau, tidak ada yang dikirim ke broker"
+            return -1, None, "profil ini hanya membaca, tidak ada yang dikirim ke broker"
         answer = self._api.order_send(request)
         if answer is None:
             code, text = self._api.last_error()

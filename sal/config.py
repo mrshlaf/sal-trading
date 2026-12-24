@@ -40,11 +40,11 @@ class Reports:
 @dataclass(frozen=True)
 class Config:
     profile: str
-    account: str  # "demo" or "live"
+    account: str  # "demo", "live", or "paper" (real prices, pretend positions)
     symbols: dict[str, dict[str, str]]  # {"BTCUSD": {"A": "trade", ...}}
     limits: Limits
     armed: bool = False  # live only
-    watch_only: bool = False  # the terminal belongs to somebody else: read, and never send anything
+    paper_balance: float = 1500.0  # paper only: the pretend balance at the very first start
     idr_rate: float = 165.0  # rupiah for one unit of the account currency
     suffixes: tuple[str, ...] = ("c", "m", "")
     reports: Reports = field(default_factory=Reports)
@@ -56,7 +56,7 @@ class Config:
 
     @property
     def label(self) -> str:
-        return "PANTAU" if self.watch_only else "LIVE" if self.live else "DEMO"
+        return {"paper": "SIMULASI", "live": "LIVE"}.get(self.account, "DEMO")
 
     def mode(self, symbol: str, engine: str) -> str:
         return self.symbols.get(symbol, {}).get(engine, "off")
@@ -78,16 +78,14 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
     symbols = data.pop("symbols", {})
     risk = _section(data.pop("risk", {}), "risk", PERCENT | {"max_positions", "max_entry_delay_s", "min_lot_overrun"})
     reports = _section(data.pop("reports", {}), "reports", {f.name for f in fields(Reports)})
-    _section(data, "bagian atas", {"account", "armed", "watch_only", "idr_rate", "suffixes"})
+    _section(data, "bagian atas", {"account", "armed", "paper_balance", "idr_rate", "suffixes"})
 
     account = data.get("account")
-    if account not in ("demo", "live"):
-        raise ConfigError('account harus "demo" atau "live"')
-    watch_only = data.get("watch_only", False)
-    if not isinstance(watch_only, bool):  # "yes" must not quietly mean "may trade"
-        raise ConfigError("watch_only harus true atau false")
-    if watch_only and data.get("armed"):
-        raise ConfigError("watch_only dan armed tidak boleh menyala bersamaan")
+    if account not in ("demo", "live", "paper"):
+        raise ConfigError('account harus "demo", "live", atau "paper"')
+    balance = float(data.get("paper_balance", 1500))
+    if balance <= 0:
+        raise ConfigError("paper_balance harus lebih dari 0")
     if not symbols:
         raise ConfigError("Belum ada simbol di [symbols]")
     for symbol, engines in symbols.items():
@@ -114,7 +112,7 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
         symbols={s: dict(e) for s, e in symbols.items()},
         limits=limits,
         armed=data.get("armed", False) is True,
-        watch_only=watch_only,
+        paper_balance=balance,
         idr_rate=rate,
         suffixes=tuple(data.get("suffixes", ("c", "m", ""))),
         reports=Reports(**reports),

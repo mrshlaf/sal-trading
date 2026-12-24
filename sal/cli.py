@@ -48,7 +48,7 @@ def _parser() -> argparse.ArgumentParser:
         sub = commands.add_parser(name, help=text, description=text)
         sub.set_defaults(work=work)
         if profile:
-            sub.add_argument("--profile", default="demo", help="nama file di folder config (demo, live, atau pantau)")
+            sub.add_argument("--profile", default="demo", help="nama file di folder config (demo, simulasi, atau live)")
         return sub
 
     add("check", check, "periksa semua sebelum bot jalan, tanpa mengirim order")
@@ -102,14 +102,15 @@ def make_broker(config: Config, secrets: dict[str, str]) -> Broker:
     if login and not login.isdigit():
         raise ConfigError("MT5_LOGIN harus berisi angka")
     dedicated = secrets.get("MT5_DEDICATED") == "1"
-    if dedicated and config.watch_only:
-        raise ConfigError("Profil pantau menumpang di terminal bot lain, jadi MT5_DEDICATED tidak boleh diisi")
+    paper = config.account == "paper"
+    if dedicated and paper:
+        raise ConfigError("Simulasi boleh menumpang di terminal bot lain, jadi MT5_DEDICATED tidak boleh diisi")
     needed = [name for name in ("MT5_PATH", "MT5_LOGIN", "MT5_PASSWORD", "MT5_SERVER") if not secrets.get(name)]
     if dedicated and needed:
         raise ConfigError(f"MT5_DEDICATED=1 juga butuh {', '.join(needed)}")
-    return MT5Broker(
+    terminal = MT5Broker(
         list(config.symbols),
-        demo=not config.live,
+        demo=None if paper else not config.live,
         suffixes=config.suffixes,
         login=int(login) if login else None,
         password=secrets.get("MT5_PASSWORD"),
@@ -117,8 +118,13 @@ def make_broker(config: Config, secrets: dict[str, str]) -> Broker:
         path=secrets.get("MT5_PATH"),
         portable=secrets.get("MT5_PORTABLE") == "1",
         dedicated=dedicated,
-        read_only=config.watch_only,
+        read_only=paper,
     )
+    if not paper:
+        return terminal
+    from sal.broker.paper import PaperBroker
+
+    return PaperBroker(terminal, config.folder / "paper.json", config.paper_balance)
 
 
 def make_api(secrets: dict[str, str]):
@@ -127,7 +133,7 @@ def make_api(secrets: dict[str, str]):
 
 
 def make_messenger(secrets: dict[str, str]):
-    from sal.notify.cards import KEYBOARD, LABELS
+    from sal.notify.cards import KEYBOARD, LABELS, MENU
 
     api, owner = make_api(secrets), secrets.get("TELEGRAM_CHAT_ID")
     if api is None or not owner:
@@ -135,7 +141,9 @@ def make_messenger(secrets: dict[str, str]):
         return ConsoleMessenger()
     if not owner.isdigit():
         raise ConfigError("TELEGRAM_CHAT_ID harus angka (chat pribadi, bukan grup)")
-    return Telegram(api, int(owner), LABELS, KEYBOARD).start()
+    telegram = Telegram(api, int(owner), LABELS, KEYBOARD).start()
+    telegram.show_menu(MENU)
+    return telegram
 
 
 def open_journal(config: Config, read_only: bool = True):
@@ -295,6 +303,8 @@ def panic(args) -> int:
     from sal.broker.base import FILLED
 
     config, secrets = load_config(args.profile), load_secrets(args.profile)
+    if config.account == "paper":
+        raise ConfigError("Simulasi tidak punya posisi di broker. Pakai: sal close --profile " + args.profile)
     if input(f"Tutup SEMUA posisi bot di profil {config.profile}? Ketik TUTUP: ").strip() != "TUTUP":
         print("Dibatalkan.")
         return 1

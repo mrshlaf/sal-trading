@@ -1,0 +1,33 @@
+# Profil simulasi: harga, spread, dan nilai lot asli dari terminal MT5, tapi posisi dan saldonya virtual.
+# Boleh menumpang di terminal bot lain, juga yang login ke akun uang asli: tidak ada order yang dikirim ke broker.
+
+account = "paper"
+paper_balance = 1500    # saldo awal virtual, dipakai sekali saat pertama jalan
+idr_rate = 165          # Rp per 1 USC
+
+suffixes = ["c", "m", ""]
+
+[symbols.BTCUSD]
+A = "trade"
+B = "trade"
+C = "trade"
+
+[symbols.ETHUSD]
+A = "trade"
+B = "trade"
+C = "trade"
+
+[risk]                        # sama dengan profil demo
+risk_per_trade_pct = 0.35
+max_open_risk_pct = 3.0
+max_positions = 6
+daily_loss_pct = 2.5
+max_drawdown_pct = 15.0
+max_spread_share_pct = 8.0
+max_entry_delay_s = 120
+min_lot_overrun = 1.5
+
+[reports]
+daily = "06:00"
+error_alert_minutes = 30
+backups = 30

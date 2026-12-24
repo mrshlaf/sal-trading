@@ -96,7 +96,7 @@ def test_normal_entry(scene):
     trade = only_trade(bot)
     assert (trade.status, trade.side, trade.tag) == ("open", signal.side, f"sal-B-BTCUSD-{signal.time // 60:x}")
     assert len(trade.tag) <= 31
-    assert len(inbox.containing("Ditutup otomatis")) == 1
+    assert len(inbox.containing("OPEN POSITION")) == 1
 
 
 def test_lost_answer_but_filled(scene):
@@ -106,7 +106,7 @@ def test_lost_answer_but_filled(scene):
     assert only_trade(bot).status == "open"
     assert broker.sent == 1
     assert len(broker.positions()) == 1
-    assert len(inbox.containing("Ditutup otomatis")) == 1
+    assert len(inbox.containing("OPEN POSITION")) == 1
 
 
 def test_lost_answer_and_never_filled(scene):
@@ -335,26 +335,6 @@ def test_real_money_needs_two_keys(tmp_path, armed, confirm, sent):
     assert bool(inbox.containing("Uang asli belum diizinkan")) == (sent == 0)
 
 
-def test_watching_somebody_elses_account(tmp_path):
-    """Even with both keys turned and the engine set to trade. The owner's losses are not our emergency."""
-    signal = first_signal()
-    broker = Shaky(signal.time - 60)
-    broker.real = True
-    config = replace(live_config(tmp_path, armed=True), watch_only=True)
-    bot, _, inbox = make_bot(tmp_path, broker.now, broker, config=config)
-    bot.live_confirm = "1000001"
-    bot.step()
-    broker.balance *= 0.5
-    go(bot, broker, signal.time + 60)
-    assert broker.sent == 0
-    assert bot.journal.signals(signal.time - 1, signal.time)
-    assert inbox.containing("Hanya memantau")
-    assert not inbox.containing("Rem drawdown") and not inbox.containing("Rugi hari ini")
-    inbox.press("/status")
-    bot.step()
-    assert "hanya memantau" in inbox.texts[-1]
-
-
 def test_account_switched_under_the_bot(scene):
     bot, broker, inbox, signal = scene()
     broker.login = 555
@@ -382,7 +362,7 @@ def test_error_in_one_part_does_not_stop_the_others(scene, monkeypatch):
     assert len(inbox.containing("ZeroDivisionError")) == 1  # told once, not every pass
     inbox.press("status")
     bot.step()
-    assert inbox.containing("Status")
+    assert inbox.containing("STATUS AKUN")
 
 
 def test_revised_bar_rebuilds_the_indicators(scene):

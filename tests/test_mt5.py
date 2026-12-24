@@ -395,5 +395,5 @@ def test_read_only_sends_nothing_at_all():
     held = b.positions()[0]
     for result in (b.open(ORDER), b.close(held), b.set_stop(held, 95.0)):
         assert result.status == REJECTED
-        assert "memantau" in result.detail
+        assert "hanya membaca" in result.detail
     assert api.requests == []

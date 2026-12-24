@@ -1,7 +1,7 @@
-# Profil pantau di VPS yang terminal MT5-nya dipakai bot lain. Hanya membaca, tidak bisa mengirim order.
-# BindsTo: kalau terminal berhenti, pantau ikut berhenti, supaya ia tidak pernah membuka terminal sendiri.
+# Simulasi di VPS yang terminal MT5-nya dipakai bot lain: harga asli, posisi virtual, tidak ada order yang dikirim.
+# BindsTo: kalau terminal berhenti, simulasi ikut berhenti, supaya ia tidak pernah membuka terminal sendiri.
 [Unit]
-Description=sal-trading (pantau, hanya membaca)
+Description=sal-trading (simulasi, harga asli dan posisi virtual)
 After=mt5-terminal.service
 BindsTo=mt5-terminal.service
 StartLimitIntervalSec=0
@@ -10,7 +10,7 @@ StartLimitIntervalSec=0
 User=ubuntu
 WorkingDirectory=/home/ubuntu/sal-trading
 Environment=SAL_WINEPREFIX=/home/ubuntu/.wine-mt5
-ExecStart=/home/ubuntu/sal-trading/deploy/run.sh pantau
+ExecStart=/home/ubuntu/sal-trading/deploy/run.sh simulasi
 Restart=always
 RestartSec=30
 RestartPreventExitStatus=2 3
