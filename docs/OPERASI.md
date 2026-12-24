@@ -1,0 +1,193 @@
+# Operasi
+
+1. [Yang dibutuhkan](#1-yang-dibutuhkan)
+2. [Buat akun demo](#2-buat-akun-demo)
+3. [Pasang di Windows](#3-pasang-di-windows)
+4. [Hubungkan Telegram](#4-hubungkan-telegram)
+5. [Periksa dan jalankan](#5-periksa-dan-jalankan)
+6. [Kebiasaan harian](#6-kebiasaan-harian)
+7. [Halaman pantau](#7-halaman-pantau)
+8. [Pasang di VPS Ubuntu](#8-pasang-di-vps-ubuntu)
+9. [Pindah ke uang asli](#9-pindah-ke-uang-asli)
+10. [Memperbarui dan cadangan](#10-memperbarui-dan-cadangan)
+11. [Kalau ada masalah](#11-kalau-ada-masalah)
+
+## 1. Yang dibutuhkan
+
+- Komputer Windows yang **menyala terus**, atau VPS. Matikan mode tidur di Settings → System → Power.
+- [Python](https://www.python.org/downloads/) 3.11 atau lebih baru.
+- MetaTrader 5 dari Exness.
+- Akun Telegram.
+
+Kalau komputer mati, SL tetap dijaga server broker. Tapi posisi tidak ditutup pada jam tutup sampai bot hidup lagi, dan sinyal yang terlewat tidak dikejar.
+
+## 2. Buat akun demo
+
+[Menurut Exness](https://get.exness.help/hc/en-us/articles/360010683800-Are-demo-accounts-available-for-all-account-types), akun Standard Cent tidak punya versi demo. Jadi latihannya memakai demo **Standard** dengan saldo yang disamakan:
+
+1. Masuk ke Personal Area Exness, buka tab Demo, lalu buat akun baru.
+2. Pilih **Standard**, **MT5**, mata uang **USD**.
+3. Isi saldo awal **1500**. Lot 0,01 di akun demo 1.500 USD punya risiko yang sama persis, dalam persen, dengan lot 0,01 di akun cent 1.500 USC.
+4. Login ke akun itu di MT5: File → Login to Trade Account.
+
+Simbolnya bernama `BTCUSDm`, sedangkan di akun cent `BTCUSDc`. Bot mencarinya sendiri. Rupiah di laporan demo sengaja dihitung seolah-olah saldonya USC.
+
+## 3. Pasang di Windows
+
+```
+git clone https://github.com/mrshlaf/sal-trading.git
+cd sal-trading
+install.bat
+```
+
+Tidak punya git? Unduh ZIP dari halaman GitHub, ekstrak, lalu klik dua kali `install.bat`.
+
+Di MT5, nyalakan tombol **Algo Trading** di bagian atas. Di Tools → Options → Expert Advisors, pastikan pilihan yang mematikan trading lewat Python **tidak** dicentang.
+
+Kalau di komputer yang sama ada bot lain, pasang **terminal MT5 kedua** di folder lain dan isi `MT5_PATH` di `.env.demo`. Satu terminal hanya bisa login ke satu akun.
+
+## 4. Hubungkan Telegram
+
+1. Buka [@BotFather](https://t.me/BotFather), ketik `/newbot`, dan ikuti langkahnya. Pakai bot **baru**: satu token tidak bisa dipakai dua program.
+2. Jalankan `.venv\Scripts\sal telegram`, lalu tempel tokennya. Tokennya tidak akan terlihat di layar.
+3. Kirim angka enam digit yang muncul ke bot barumu.
+
+Setelah itu bot hanya menuruti akun Telegram-mu. Pesan dari orang lain diabaikan. Untuk mencoba lagi kapan saja: `.venv\Scripts\sal telegram --test`
+
+## 5. Periksa dan jalankan
+
+```
+.venv\Scripts\sal check
+```
+
+Perintah ini memeriksa pengaturan, Telegram, akun, tombol Algo Trading, riwayat harga, spread, dan ukuran lot. Ia tidak pernah mengirim order. Kalau semua baris OK, klik dua kali `start.bat`.
+
+Supaya bot jalan sendiri setiap Windows menyala: tekan Win+R, ketik `shell:startup`, lalu taruh shortcut MT5 dan `start.bat` di folder itu.
+
+`start.bat` menghidupkan lagi bot yang mati karena error. Menghentikannya dengan benar: tekan Ctrl+C di jendelanya.
+
+## 6. Kebiasaan harian
+
+| Kapan | Yang dilihat |
+|---|---|
+| Setiap pagi, laporan 06.00 WIB | "Sinyal bot cocok dengan hitung ulang" harus ✓, "Catatan error" harus "tidak ada" |
+| Sabtu pagi, rekap mingguan | "Masih wajar?", dan selisih nyata dengan hitungan |
+| Awal bulan | rekap bulanan. Tekan 📁 Kirim CSV kalau mau mengolahnya di Excel |
+
+Selain itu, biarkan bot bekerja. Menutup posisi untung lebih awal terasa enak, tapi justru membuang trade yang menghasilkan hampir semua keuntungan.
+
+Isi folder `runtime/<profil>/`:
+
+| File | Isinya |
+|---|---|
+| `journal.sqlite` | semua sinyal, trade, dan hitungan. Jangan dihapus |
+| `logs/sal.log`, `logs/error.log` | catatan jalan dan catatan error |
+| `backups/` | salinan jurnal harian, 30 hari terakhir |
+| `exports/` | hasil `sal export` |
+| `heartbeat.json` | tanda bot masih hidup |
+
+## 7. Halaman pantau
+
+```
+.venv\Scripts\sal dashboard
+```
+
+Buka http://127.0.0.1:8787. Halaman ini hanya bisa dibaca, dan hanya bisa dibuka dari komputer itu sendiri. Untuk bot di VPS, buka terowongan SSH dari komputermu, lalu buka alamat yang sama:
+
+```
+ssh -L 8787:127.0.0.1:8787 NAMA@ALAMAT_VPS
+```
+
+## 8. Pasang di VPS Ubuntu
+
+> Bagian ini **belum pernah dicoba di VPS sungguhan**. Skripnya sudah diperiksa, tapi siapkan waktu untuk memperbaiki hal kecil. Kalau VPS itu juga menjalankan bot lain, jangan memakai terminal atau Wine prefix milik bot itu.
+
+MT5 adalah program Windows, jadi di Linux ia jalan di dalam Wine. Contoh ini memakai pengguna `ubuntu`, folder `/home/ubuntu/sal-trading`, dan Wine prefix sendiri di `~/.wine-sal`.
+
+```bash
+# 1. Wine dan layar virtual. Lewati yang sudah ada. Cek memori: butuh sekitar 1 GB kosong.
+free -h
+sudo apt install -y wine xvfb
+export DISPLAY=:99 WINEPREFIX=~/.wine-sal WINEDEBUG=-all
+pgrep Xvfb || (Xvfb :99 -screen 0 1280x800x24 &)
+
+# 2. Kode
+git clone https://github.com/mrshlaf/sal-trading.git ~/sal-trading && cd ~/sal-trading
+
+# 3. Python 3.12 untuk Windows (unduh "Windows installer 64-bit" dari python.org) dan paketnya
+wine ~/python-3.12.*-amd64.exe /quiet InstallAllUsers=0
+PY=$(ls ~/.wine-sal/drive_c/users/*/AppData/Local/Programs/Python/Python312/python.exe)
+wine "$PY" -m pip install MetaTrader5 tzdata truststore
+
+# 4. MT5 dari Exness (unduh pemasangnya dari Personal Area)
+wine ~/exness5setup.exe /auto
+
+# 5. Pengaturan
+cp .env.example .env.demo && chmod 600 .env.demo && nano .env.demo
+```
+
+Isi `.env.demo` di VPS:
+
+```
+MT5_LOGIN=...
+MT5_PASSWORD=...
+MT5_SERVER=Exness-MT5Trial...
+MT5_PATH=C:\Program Files\MetaTrader 5 EXNESS\terminal64.exe
+MT5_DEDICATED=1
+```
+
+`MT5_DEDICATED=1` mengizinkan bot login sendiri di terminal itu. Bot tetap menolak mengganti akun yang masih punya posisi terbuka. Cek lokasi `terminal64.exe` yang sebenarnya, karena nama foldernya bisa berbeda.
+
+```bash
+# 6. Coba dulu
+deploy/run.sh demo check
+deploy/run.sh demo telegram        # kalau ketikan token tidak terbaca di Wine, simpan dulu di file,
+                                   # tambahkan --token-file NAMA_FILE, lalu hapus file itu
+
+# 7. Pasang sebagai layanan, lengkap dengan penjaganya
+sudo cp deploy/*.service deploy/*.timer /etc/systemd/system/
+sudo install -m 755 deploy/watchdog.sh /usr/local/sbin/sal-watchdog
+sudo systemctl daemon-reload
+sudo systemctl enable --now sal-trading@demo sal-watchdog@demo.timer
+journalctl -u sal-trading@demo -f
+```
+
+Layar virtual harus hidup lagi setelah VPS dinyalakan ulang. File layanan menunggu `mt5-display.service`; kalau layanan layarmu bernama lain, ganti di `sal-trading@.service`.
+
+## 9. Pindah ke uang asli
+
+Hanya setelah semua syarat di [PLAN.md bagian 9](PLAN.md#9-tahap) terpenuhi.
+
+1. Pakai akun **Standard Cent** sendiri untuk bot ini, dengan modal 1.200 sampai 1.800 USC.
+2. Pasang terminal MT5 terpisah, login ke akun itu, dan isi `MT5_PATH` serta `MT5_LOGIN` di `.env.live`. Telegram juga perlu diisi lagi: `sal telegram --profile live`. Pakai token yang berbeda dari demo kalau keduanya jalan bersamaan.
+3. `sal check --profile live`. Di tahap ini bot masih terkunci dan hanya mencatat sinyal. Biarkan jalan begitu beberapa hari.
+4. Buka kunci pertama: `armed = true` di `config/live.toml`.
+5. Buka kunci kedua: `LIVE_CONFIRM=<nomor akun>` di `.env.live`.
+6. Jalankan ulang: `start.bat live`
+
+Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dijaga sampai ditutup.
+
+## 10. Memperbarui dan cadangan
+
+- **Memperbarui di Windows:** hentikan bot, klik dua kali `update.bat`, lalu `start.bat`. Skrip itu menolak lanjut kalau ada tes yang gagal.
+- **Memperbarui di VPS:** `git pull`, lalu `sudo systemctl restart sal-trading@demo`.
+- **Cadangan:** jurnal disalin setiap pagi ke `backups/`. Sesekali salin folder itu ke tempat lain.
+- **Pindah komputer:** hentikan bot lama, salin folder `runtime/` dan file `.env.*`, lalu jalankan di tempat baru. Jangan pernah menjalankan dua bot untuk akun yang sama.
+
+## 11. Kalau ada masalah
+
+| Pesan | Artinya dan obatnya |
+|---|---|
+| `MetaTrader 5 x64 not found` | MT5 belum terpasang, atau `MT5_PATH` salah |
+| `Algo Trading mati` | tekan tombol Algo Trading di MT5 sampai hijau |
+| `Terminal ini sedang login ke akun …` | `MT5_LOGIN` berbeda dengan akun di terminal. Login ke akun yang benar, atau pakai terminal terpisah |
+| `Profil ini hanya untuk akun DEMO` | terminal sedang login ke akun uang asli. Bot sengaja menolak |
+| `riwayat M15 baru … hari` | buka chart M15 simbol itu, tahan tombol Home sampai riwayatnya termuat, lalu coba lagi |
+| `Simbol … tidak ada` | simbol itu tidak tersedia di akun ini. Cek Market Watch, atau hapus dari `config/` |
+| `Jurnal ini milik akun …` | akun diganti. Pindahkan `runtime/<profil>` ke tempat lain supaya bot mulai dengan jurnal baru |
+| `Bot dengan profil ini sudah jalan` | ada jendela bot lain yang masih terbuka |
+| `token ini sedang dipakai program lain` | dua program memakai token Telegram yang sama. Buat bot baru di @BotFather |
+| Telegram `jaringan: …` terus-menerus | internet, atau antivirus yang mengganti sertifikat. Isi `SAL_CA_BUNDLE` dengan file sertifikatnya |
+| `Jam server broker lebih maju …` | jam komputer salah. Nyalakan sinkronisasi waktu di Windows |
+| Tidak ada entry seharian | tekan 🔎 Kenapa Belum Entry?. Hari tanpa entry sama sekali memang jarang, sekitar 1 dari 100 |
+| Bot mati, posisi masih terbuka | `sal panic` menutup semua posisi bot langsung ke MT5. Kalau itu pun gagal, tutup dari aplikasi MT5 di HP |

@@ -1,0 +1,21 @@
+koin,filter_tren,keluar,gaya,per_hari_kerja,menang,R_18_21,R_22_26,R,t,R_stres
+ETH,tidak,sampai tutup NY,SNR pantulan,0.95,0.28,-0.144,-0.117,-0.128,-3.3,-0.161
+ETH,tidak,sampai tutup NY,SNR retest,0.84,0.27,0.108,-0.122,-0.02,-0.4,-0.068
+ETH,tidak,sampai tutup NY,Indikator tren (6),2.69,0.29,0.097,0.015,0.05,1.9,-0.008
+ETH,tidak,sampai tutup NY,Indikator balik arah (BB+RSI),1.78,0.3,-0.15,-0.152,-0.151,-6.0,-0.169
+ETH,tidak,TP 2R,SNR pantulan,1.04,0.33,-0.145,-0.18,-0.166,-6.7,-0.198
+ETH,tidak,TP 2R,SNR retest,0.91,0.34,-0.015,-0.125,-0.076,-2.7,-0.122
+ETH,tidak,TP 2R,Indikator tren (6),4.2,0.36,-0.004,-0.035,-0.022,-1.7,-0.071
+ETH,tidak,TP 2R,Indikator balik arah (BB+RSI),2.04,0.34,-0.176,-0.162,-0.168,-9.4,-0.174
+ETH,ya,sampai tutup NY,SNR pantulan,0.54,0.28,-0.153,-0.184,-0.172,-3.5,-0.2
+ETH,ya,sampai tutup NY,SNR retest,0.48,0.29,0.21,-0.049,0.068,1.0,0.015
+ETH,ya,sampai tutup NY,Indikator tren (6),1.99,0.29,0.106,-0.049,0.018,0.6,-0.026
+ETH,ya,sampai tutup NY,Indikator balik arah (BB+RSI),0.92,0.31,-0.128,-0.18,-0.158,-4.7,-0.16
+ETH,ya,TP 2R,SNR pantulan,0.54,0.31,-0.207,-0.23,-0.221,-6.6,-0.232
+ETH,ya,TP 2R,SNR retest,0.51,0.35,-0.001,-0.078,-0.043,-1.1,-0.08
+ETH,ya,TP 2R,Indikator tren (6),2.89,0.37,0.02,-0.065,-0.029,-1.7,-0.073
+ETH,ya,TP 2R,Indikator balik arah (BB+RSI),0.94,0.34,-0.17,-0.194,-0.184,-6.9,-0.182
+ETH,tidak,sampai tutup NY,SNR tembus = Mesin B,1.21,0.29,0.178,0.052,0.107,2.4,0.006
+ETH,tidak,sampai tutup NY,Sesi New York = Mesin A,1.17,0.37,0.041,0.058,0.05,1.5,-0.012
+ETH,ya,sampai tutup NY,SNR tembus = Mesin B,0.66,0.27,0.228,0.027,0.117,1.8,0.008
+ETH,ya,sampai tutup NY,Sesi New York = Mesin A,0.58,0.37,0.162,0.087,0.121,2.3,0.062

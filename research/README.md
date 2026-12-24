@@ -1,0 +1,30 @@
+# research/
+
+Bukti di balik strategi. Penjelasannya ada di [docs/RISET.md](../docs/RISET.md). Bot tidak memakai apa pun dari folder ini.
+
+| File | Isinya |
+|---|---|
+| `reference_engine.py` | aturan strategi yang ditulis kedua kalinya, terpisah dari `sal/`. Dipakai sebagai pembanding |
+| `check_parity.py` | membandingkan mesin bot dengan pembanding selama 9 tahun, trade demi trade |
+| `money.py` | tabel modal, simulasi 12 bulan, dan garis berhenti. Hanya butuh folder `golden/` |
+| `golden/` | semua trade hasil mesin pembanding, 9.811 di BTC dan 9.755 di ETH |
+| `results/` | tabel hasil yang dikutip di dokumen |
+| `archive.zip` | 81 skrip riset asli, apa adanya. Disimpan sebagai catatan dan tidak dirawat. Lokasi datanya perlu disesuaikan kalau mau dijalankan |
+
+Isi `results/`:
+
+| File | Isinya |
+|---|---|
+| `gaya_BTC.csv`, `gaya_ETH.csv` | SNR tembus, retest, pantulan, indikator, dan sesi, dengan dan tanpa filter tren |
+| `cara_keluar_btc.csv` | trade yang sama dengan TP, geser SL, dan trailing |
+| `ringkasan_btc.csv` | ukuran lengkap tiap mesin dan gabungannya |
+| `bulanan_AB.csv`, `bulanan_ABC.csv` | hasil per bulan pada risiko 0,35% |
+| `akun_kecil_*.csv` | hasil menurut modal, dengan lot minimum 0,01 |
+| `skenario_12bulan_*.csv` | 3.000 tahun acak untuk beberapa tingkat risiko |
+| `batas_wajar_*.csv` | seburuk apa hasil bisa jadi hanya karena sial |
+
+Golden dibuat ulang dengan:
+
+```
+python research/reference_engine.py OUT.csv BTC 1.358 data/minutes/BTCUSDT-*.parquet
+```

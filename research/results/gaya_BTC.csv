@@ -1,0 +1,21 @@
+koin,filter_tren,keluar,gaya,per_hari_kerja,menang,R_18_21,R_22_26,R,t,R_stres
+BTC,tidak,sampai tutup NY,SNR pantulan,1.0,0.29,0.064,-0.106,-0.032,-0.7,-0.05
+BTC,tidak,sampai tutup NY,SNR retest,0.86,0.29,0.128,0.096,0.11,2.1,0.076
+BTC,tidak,sampai tutup NY,Indikator tren (6),2.69,0.29,0.179,0.122,0.146,4.8,0.114
+BTC,tidak,sampai tutup NY,Indikator balik arah (BB+RSI),1.73,0.3,-0.119,-0.066,-0.089,-3.0,-0.09
+BTC,tidak,TP 2R,SNR pantulan,1.1,0.34,-0.064,-0.147,-0.111,-4.5,-0.111
+BTC,tidak,TP 2R,SNR retest,0.95,0.37,0.031,-0.017,0.005,0.2,-0.016
+BTC,tidak,TP 2R,Indikator tren (6),4.31,0.39,0.048,0.056,0.053,3.9,0.029
+BTC,tidak,TP 2R,Indikator balik arah (BB+RSI),1.97,0.34,-0.135,-0.107,-0.119,-6.4,-0.117
+BTC,ya,sampai tutup NY,SNR pantulan,0.56,0.29,0.004,-0.057,-0.03,-0.6,-0.033
+BTC,ya,sampai tutup NY,SNR retest,0.48,0.29,0.103,0.105,0.105,1.4,0.089
+BTC,ya,sampai tutup NY,Indikator tren (6),2.01,0.28,0.152,0.062,0.1,2.8,0.085
+BTC,ya,sampai tutup NY,Indikator balik arah (BB+RSI),0.87,0.31,-0.124,-0.063,-0.089,-2.2,-0.103
+BTC,ya,TP 2R,SNR pantulan,0.57,0.35,-0.047,-0.119,-0.088,-2.5,-0.081
+BTC,ya,TP 2R,SNR retest,0.53,0.38,0.016,0.045,0.032,0.9,0.013
+BTC,ya,TP 2R,Indikator tren (6),3.01,0.38,0.043,0.018,0.029,1.8,0.012
+BTC,ya,TP 2R,Indikator balik arah (BB+RSI),0.88,0.34,-0.165,-0.144,-0.152,-5.5,-0.161
+BTC,tidak,sampai tutup NY,SNR tembus = Mesin B,1.22,0.3,0.307,0.197,0.244,4.8,0.172
+BTC,tidak,sampai tutup NY,Sesi New York = Mesin A,1.16,0.38,0.102,0.178,0.143,3.8,0.105
+BTC,ya,sampai tutup NY,SNR tembus = Mesin B,0.66,0.3,0.36,0.204,0.271,3.8,0.213
+BTC,ya,sampai tutup NY,Sesi New York = Mesin A,0.58,0.4,0.14,0.227,0.188,3.4,0.16
