@@ -111,6 +111,16 @@ def test_backup_and_heartbeat(played):
     beat = json.loads((bot.config.folder / "heartbeat.json").read_text())
     assert beat["online"]
     assert END - beat["time"] < 1000
+    assert set(beat["floating"]) == {t.tag for t in bot.journal.active()}
+    assert beat["waiting"]["BTCUSD"]["engines"][0]["text"].startswith("A ")
+
+
+def test_heartbeat_survives_trouble_with_the_details(tmp_path, monkeypatch):
+    bot, broker, _ = make_bot(tmp_path, ts(2026, 11, 3))
+    monkeypatch.setattr(bot, "waits", lambda now: 1 / 0)
+    play(bot.step, broker, ts(2026, 11, 3), ts(2026, 11, 3, 0, 10))
+    beat = json.loads((tmp_path / "heartbeat.json").read_text(encoding="utf-8"))
+    assert beat["online"] and "waiting" not in beat
 
 
 def test_csv_files(played):

@@ -767,6 +767,35 @@ class Bot:
         self._next[name] = now + every
         return True
 
+    def waits(self, now: int) -> dict[str, dict | None]:
+        """What every engine is waiting for, in words. None for a symbol without prices yet."""
+        held = {(t.symbol, t.engine) for t in self.journal.active()}
+        found: dict[str, dict | None] = {}
+        for symbol, modes in self.config.symbols.items():
+            stream = self.streams.get(symbol)
+            if stream is None or stream.last_bar is None:
+                found[symbol] = None
+                continue
+            view = stream.outlook(now)
+            engines = [
+                {"mode": mode, "text": self.cards.waiting_for(engine, view, now, (symbol, engine) in held)}
+                for engine, mode in modes.items()
+                if mode != "off"
+            ]
+            found[symbol] = {"close": view.close, "engines": engines}
+        return found
+
+    def _details(self, now: int) -> dict:
+        """Facts for the page that only the running bot knows."""
+        if not self.account:
+            return {}
+        return {
+            "today": self._own_today(),
+            "day_change": self.account_state().day_change,
+            "floating": {p.tag: p.profit for p in self.positions.values()},
+            "waiting": self.waits(now),
+        }
+
     def _heartbeat(self, now: int) -> None:
         """A small file for the watchdog and `sal status`. It is replaced in one move, so it is never half written."""
         if not self._due("heartbeat", now, HEARTBEAT_EVERY):
@@ -780,6 +809,10 @@ class Bot:
             "currency": self.account.currency if self.account else None,
             "bars": {symbol: seen for symbol, seen in self._seen.items()},
         }
+        try:
+            state |= self._details(now)
+        except Exception as error:  # the watchdog needs this file more than the page needs its details
+            log.info("keterangan untuk halaman pantau gagal dihitung: %s", error)
         path = self.config.folder / "heartbeat.json"
         try:
             temporary = path.with_suffix(".tmp")

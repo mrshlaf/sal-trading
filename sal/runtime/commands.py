@@ -194,18 +194,12 @@ class Commands:
         state = bot.account_state()
         if state.day_change <= -bot.config.limits.daily_loss:
             lines.append(REASONS["daily-loss"].capitalize())
-        held = {(t.symbol, t.engine) for t in bot.journal.active()}
-        for symbol, modes in bot.config.symbols.items():
-            stream = bot.streams.get(symbol)
-            if stream is None or stream.last_bar is None:
+        for symbol, wait in bot.waits(now).items():
+            if wait is None:
                 lines.append(f"\n<b>{symbol}</b>: data harga belum siap")
                 continue
-            view = stream.outlook(now)
-            lines.append(f"\n<b>{symbol}</b> {cards.price(view.close)}")
-            for engine, mode in modes.items():
-                if mode != "off":
-                    text = cards.waiting_for(engine, view, now, (symbol, engine) in held)
-                    lines.append(text + (" (catat saja)" if mode == "shadow" else ""))
+            lines.append(f"\n<b>{symbol}</b> {cards.price(wait['close'])}")
+            lines += [e["text"] + (" (catat saja)" if e["mode"] == "shadow" else "") for e in wait["engines"]]
         start = clock.trading_day_start(clock.trading_day(now))
         lines += ["\n<b>Sinyal hari ini</b>", cards.signals_today(bot.journal.signals(start, now))]
         self._say("\n".join(lines))
