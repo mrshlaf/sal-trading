@@ -2,7 +2,7 @@
 # Boleh menumpang di terminal bot lain, juga yang login ke akun uang asli: tidak ada order yang dikirim ke broker.
 
 account = "paper"
-paper_balance = 1500    # saldo awal virtual, dipakai sekali saat pertama jalan
+paper_balance = 1800    # saldo awal virtual, dipakai sekali saat pertama jalan. Di 1500, sinyal A di BTC sering kebesaran lot
 idr_rate = 165          # Rp per 1 USC
 
 suffixes = ["c", "m", ""]
