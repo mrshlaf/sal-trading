@@ -202,6 +202,8 @@ class Bot:
             note = "\n🧪 Simulasi: harga asli dari broker, posisi dan saldo virtual. Tidak ada order yang dikirim."
         elif not self.may_trade():
             note = "\n⚠️ Uang asli belum diizinkan, jadi bot hanya mencatat sinyal."
+        if self.config.shared_account:
+            note += "\n🤝 Akun dipakai bersama bot lain. Batas rugi harian hanya menghitung posisi bot ini."
         self.messenger.send(
             f"🤖 <b>Bot hidup</b> · {self.cards.label} · versi {__version__}\n{modes}\n"
             f"Risiko {percent(self.config.limits.risk_per_trade)} per trade · {self.cards.session_hours(now)}{note}"
@@ -393,13 +395,31 @@ class Bot:
                 "Bot berhenti buka posisi baru. Posisi yang ada tetap dijaga.\n"
                 "Cek dulu laporannya sebelum menekan 🟢 Buka Kunci."
             )
-        change = self.performance.day_change(account.equity)
+        change = self._day_change(account.equity)
         if change <= -limits.daily_loss and self.journal.get("daily_loss_day") != day:
             self.journal.set("daily_loss_day", day)
             self.messenger.send(
                 f"🛑 Rugi hari ini {percent(-change)} sudah melewati batas {percent(limits.daily_loss)}. "
                 "Tidak ada posisi baru sampai hari trading berikutnya."
             )
+
+    def _day_change(self, equity: float) -> float:
+        """Today's result as a fraction. On a shared account only our own trades count.
+
+        The drawdown brake keeps looking at the whole account, whoever lost the money.
+        """
+        if not self.config.shared_account:
+            return self.performance.day_change(equity)
+        own = self._own_today()
+        day, forgiven = self.journal.get("own_day_reset", [None, 0.0])
+        if day == clock.trading_day(int(self.now_from())):
+            own -= forgiven
+        return own / max(equity - own, 1e-9)
+
+    def _own_today(self) -> float:
+        """No position of ours lives through the end of a trading day, so everything open was opened today."""
+        floating = sum(p.profit for p in self.positions.values())
+        return self.today(int(self.now_from())).profit + floating
 
     def _halfway(self, equity: float, flow: float) -> bool:
         """The terminal shows a deposit in the balance and in the history at slightly different moments.
@@ -436,7 +456,7 @@ class Bot:
         measured = self.performance if equity > 0 else None
         return AccountState(
             equity=equity,
-            day_change=measured.day_change(equity) if measured else 0.0,
+            day_change=self._day_change(equity) if measured else 0.0,
             drawdown=measured.drawdown(equity) if measured else 0.0,
             open_risk=sum(t.risk for t in trades),
             open_positions=len(trades),
@@ -455,6 +475,7 @@ class Bot:
             self.performance.forgive(self.account.equity)
             self.performance.day_value = self.performance.value(self.account.equity)
             self.journal.set("performance", asdict(self.performance))
+        self.journal.set("own_day_reset", [clock.trading_day(int(self.now_from())), self._own_today()])
         self.journal.set("halted", False)
         self.journal.set("daily_loss_day", None)
 

@@ -186,9 +186,23 @@ Hanya setelah semua syarat di [PLAN.md bagian 9](PLAN.md#9-tahap) terpenuhi.
 1. Pakai akun **Standard Cent** sendiri untuk bot ini, dengan modal 1.200 sampai 1.800 USC.
 2. Pasang terminal MT5 terpisah, login ke akun itu, dan isi `MT5_PATH` serta `MT5_LOGIN` di `.env.live`. Telegram juga perlu diisi lagi: `sal telegram --profile live`. Pakai token yang berbeda dari demo kalau keduanya jalan bersamaan.
 3. `sal check --profile live`. Di tahap ini bot masih terkunci dan hanya mencatat sinyal. Biarkan jalan begitu beberapa hari.
-4. Buka kunci pertama: `armed = true` di `config/live.toml`.
+4. Buka kunci pertama: tulis `armed = true` di `config/live.local.toml`. File `.local.toml` menimpa file aslinya dan tidak ikut ke GitHub.
 5. Buka kunci kedua: `LIVE_CONFIRM=<nomor akun>` di `.env.live`.
 6. Jalankan ulang: `start.bat live`
+
+### Berbagi akun dan terminal dengan bot lain
+
+Bisa, karena tiap bot hanya mengurus posisi dengan nomor magic miliknya. Tapi risikonya bertumpuk, dan dua hal perlu diatur:
+
+- `shared_account = true` di `config/live.local.toml`: batas rugi harian hanya menghitung posisi bot ini. Rem drawdown 15% tetap melihat seluruh akun.
+- Di VPS, layanannya harus ikut terminal bersama itu:
+
+```bash
+sudo install -Dm 644 deploy/terminal-bersama.conf /etc/systemd/system/sal-trading@live.service.d/terminal-bersama.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now sal-trading@live sal-watchdog@live.timer
+sudo systemctl add-wants mt5-terminal.service sal-trading@live.service
+```
 
 Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dijaga sampai ditutup.
 

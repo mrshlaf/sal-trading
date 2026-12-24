@@ -75,6 +75,21 @@ def test_the_paper_profile_cannot_reach_the_broker(tmp_path):
         parse_config("x", {**MINIMAL, "account": "paper", "paper_balance": 0}, tmp_path)
 
 
+def test_local_file_wins_and_only_changes_what_it_names(tmp_path):
+    folder = tmp_path / "config"
+    folder.mkdir()
+    (folder / "live.toml").write_text(
+        'account = "live"\narmed = false\n[symbols.BTCUSD]\nA = "trade"\n[risk]\nmax_positions = 3\n', "utf-8"
+    )
+    assert not load_config("live", tmp_path).armed
+    (folder / "live.local.toml").write_text("armed = true\nshared_account = true\n[risk]\nmax_positions = 2\n", "utf-8")
+    config = load_config("live", tmp_path)
+    assert (config.armed, config.shared_account, config.limits.max_positions) == (True, True, 2)
+    assert config.mode("BTCUSD", "A") == "trade"
+    with pytest.raises(ConfigError, match="shared_account"):
+        parse_config("x", {**MINIMAL, "shared_account": "yes"}, tmp_path)
+
+
 def test_clock_minutes():
     assert clock_minutes("06:05") == 365
 

@@ -46,7 +46,6 @@ class Period:
     not_entered: dict[str, int]  # reason -> count
     equity_start: float | None
     equity_end: float | None
-    value_change: float | None  # return without deposits, as a fraction
     max_drawdown: float
     matched: int
     missing: int
@@ -86,7 +85,6 @@ def summarize(journal: Journal, first_day: int, last_day: int) -> Period:
         not_entered=dict(Counter(s["reason"] for s in signals if s["decision"] in ("skipped", "missed")).most_common()),
         equity_start=opening["equity"] if opening else None,
         equity_end=closing["equity"] if closing else None,
-        value_change=closing["value"] / opening["value"] - 1 if opening and closing else None,
         max_drawdown=max((row["drawdown"] for row in during), default=0.0),
         matched=sum(c["matched"] for c in checks),
         missing=sum(c["missing"] for c in checks),

@@ -5,7 +5,7 @@
 Bot trading MetaTrader 5 yang ditulis dari nol. Strateginya: **tembus SNR** digabung **momentum sesi New York** di Bitcoin.
 Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun demo dulu sebelum boleh memakai uang asli.
 
-**Status 24 Desember 2026:** kode dan tes selesai. Bot berjalan di VPS dalam **simulasi**: harga asli dari akun Exness, posisi dan saldo virtual. Belum pernah mengirim order sungguhan, dan profil uang asli masih terkunci.
+**Status 24 Desember 2026:** kode dan tes selesai, dan bot berjalan di VPS. Tahap demo di PLAN.md dilewati atas keputusan pemilik, jadi eksekusi dan slip order asli masih dalam pembuktian dengan modal kecil. Di repo ini profil uang asli tetap terkunci.
 
 | Mesin | Kapan entry | Profil demo | Profil uang asli |
 |---|---|---|---|

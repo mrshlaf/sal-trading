@@ -437,7 +437,7 @@ class Cards:
     def report(self, x: Period, title: str, errors: int | None = None) -> str:
         lines = [f"🧾 <b>{title}</b> · {self.label}", LINE]
         if x.total.trades:
-            change = f" ({signed_percent(x.value_change)})" if x.value_change is not None else ""
+            change = f" ({signed_percent(x.total.profit / x.equity_start)})" if x.equity_start else ""
             lines += [
                 f"Hasil {self.money(x.total.profit, sign=True)} ≈ {self.rupiah(x.total.profit)}{change}",
                 f"{x.total.trades} trade, {x.total.wins} menang, {signed(x.total.r)}R",

@@ -44,6 +44,7 @@ class Config:
     symbols: dict[str, dict[str, str]]  # {"BTCUSD": {"A": "trade", ...}}
     limits: Limits
     armed: bool = False  # live only
+    shared_account: bool = False  # another bot trades the same account
     paper_balance: float = 1500.0  # paper only: the pretend balance at the very first start
     idr_rate: float = 165.0  # rupiah for one unit of the account currency
     suffixes: tuple[str, ...] = ("c", "m", "")
@@ -63,14 +64,23 @@ class Config:
 
 
 def load_config(profile: str, root: Path = ROOT) -> Config:
+    """config/<profile>.toml, with the values of <profile>.local.toml on top. The local file never reaches git."""
     path = root / "config" / f"{profile}.toml"
     if not path.is_file():
         raise ConfigError(f"File konfigurasi tidak ada: {path}")
+    data = _read_toml(path)
+    local = path.with_name(f"{profile}.local.toml")
+    if local.is_file():
+        for name, value in _read_toml(local).items():
+            data[name] = {**data.get(name, {}), **value} if isinstance(value, dict) else value
+    return parse_config(profile, data, Path(os.environ.get("SAL_RUNTIME") or root / "runtime") / profile)
+
+
+def _read_toml(path: Path) -> dict:
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        return tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as error:
         raise ConfigError(f"{path.name}: {error}") from None
-    return parse_config(profile, data, Path(os.environ.get("SAL_RUNTIME") or root / "runtime") / profile)
 
 
 def parse_config(profile: str, data: dict, folder: Path) -> Config:
@@ -78,11 +88,14 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
     symbols = data.pop("symbols", {})
     risk = _section(data.pop("risk", {}), "risk", PERCENT | {"max_positions", "max_entry_delay_s", "min_lot_overrun"})
     reports = _section(data.pop("reports", {}), "reports", {f.name for f in fields(Reports)})
-    _section(data, "bagian atas", {"account", "armed", "paper_balance", "idr_rate", "suffixes"})
+    _section(data, "bagian atas", {"account", "armed", "shared_account", "paper_balance", "idr_rate", "suffixes"})
 
     account = data.get("account")
     if account not in ("demo", "live", "paper"):
         raise ConfigError('account harus "demo", "live", atau "paper"')
+    shared = data.get("shared_account", False)
+    if not isinstance(shared, bool):
+        raise ConfigError("shared_account harus true atau false")
     balance = float(data.get("paper_balance", 1500))
     if balance <= 0:
         raise ConfigError("paper_balance harus lebih dari 0")
@@ -112,6 +125,7 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
         symbols={s: dict(e) for s, e in symbols.items()},
         limits=limits,
         armed=data.get("armed", False) is True,
+        shared_account=shared,
         paper_balance=balance,
         idr_rate=rate,
         suffixes=tuple(data.get("suffixes", ("c", "m", ""))),

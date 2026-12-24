@@ -335,6 +335,27 @@ def test_real_money_needs_two_keys(tmp_path, armed, confirm, sent):
     assert bool(inbox.containing("Uang asli belum diizinkan")) == (sent == 0)
 
 
+def test_on_a_shared_account_only_our_own_loss_locks_the_day(tmp_path):
+    signal = first_signal()
+    broker = Shaky(signal.time - 60)
+    config = replace(make_config(tmp_path, {"B": "trade"}, daily_loss_pct=2), shared_account=True)
+    bot, _, inbox = make_bot(tmp_path, broker.now, broker, config=config)
+    bot.step()
+    broker.balance *= 0.95  # the other bot had a bad morning
+    go(bot, broker, signal.time + 20, every=2)
+    assert broker.sent == 1
+    assert not inbox.containing("Rugi hari ini")
+    trade = only_trade(bot)
+    holding = broker._holdings[trade.ticket]
+    holding.position = replace(holding.position, lots=holding.position.lots * 40)  # now we lose, and a lot
+    broker._finish(trade.ticket, broker.now, trade.stop, "stop")
+    go(bot, broker, broker.now + 60, every=2)
+    assert len(inbox.containing("Rugi hari ini")) == 1
+    assert bot.account_state().day_change < -0.02
+    bot.reset_brakes()
+    assert bot.account_state().day_change == pytest.approx(0)
+
+
 def test_account_switched_under_the_bot(scene):
     bot, broker, inbox, signal = scene()
     broker.login = 555
