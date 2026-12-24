@@ -1,0 +1,9 @@
+[Unit]
+Description=Periksa sal-trading (%i) tiap 2 menit
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

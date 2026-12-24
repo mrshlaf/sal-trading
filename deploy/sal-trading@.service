@@ -1,0 +1,21 @@
+# Bot di VPS Ubuntu lewat Wine. Nama instance = profil: sal-trading@demo atau sal-trading@live
+# Ganti User kalau akun Linux kamu bukan ubuntu.
+[Unit]
+Description=sal-trading (%i)
+Wants=network-online.target
+After=network-online.target mt5-display.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sal-trading
+ExecStart=/home/ubuntu/sal-trading/deploy/run.sh %i
+Restart=always
+RestartSec=15
+# 2 = pengaturan salah, 3 = sudah jalan. Mengulang tidak akan menolong.
+RestartPreventExitStatus=2 3
+KillSignal=SIGINT
+TimeoutStopSec=30
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

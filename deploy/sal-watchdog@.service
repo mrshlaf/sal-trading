@@ -1,0 +1,6 @@
+[Unit]
+Description=Penjaga sal-trading (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sal-watchdog /home/ubuntu/sal-trading %i
