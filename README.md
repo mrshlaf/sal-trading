@@ -5,7 +5,7 @@
 Bot trading MetaTrader 5 yang ditulis dari nol. Strateginya: **tembus SNR** digabung **momentum sesi New York** di Bitcoin.
 Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun demo dulu sebelum boleh memakai uang asli.
 
-**Status 24 Desember 2026:** kode dan tes selesai. Belum pernah tersambung ke terminal MT5 asli. Profil uang asli masih terkunci.
+**Status 24 Desember 2026:** kode dan tes selesai, dan Telegram sudah diuji dengan bot sungguhan. Belum pernah tersambung ke terminal MT5 asli. Profil uang asli masih terkunci.
 
 | Mesin | Kapan entry | Profil demo | Profil uang asli |
 |---|---|---|---|

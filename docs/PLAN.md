@@ -266,7 +266,7 @@ Yang sengaja **tidak** dibuat:
 
 ## 14. Keputusan yang masih kamu pegang
 
-1. **Telegram:** buat bot baru lewat @BotFather. Token bot lama tidak bisa dipakai berdua.
+1. **Telegram:** ✅ sudah tersambung lewat bot baru. Untuk uang asli nanti buat bot satu lagi, supaya demo dan uang asli tidak berebut token.
 2. **Akun demo:** buat di Exness, tipe Standard, MT5, saldo 1.500. Caranya di [OPERASI.md](OPERASI.md).
 3. **Tempat jalan:** PC Windows yang menyala terus, atau VPS dengan terminal MT5 terpisah.
 4. **Bot lain di akun yang sama:** kalau ada, jeda entry barunya sebelum tahap 3, supaya risiko dua bot tidak bertumpuk. Posisi yang sudah ada biarkan dijaga sampai selesai.
