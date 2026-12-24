@@ -119,7 +119,7 @@ Artinya jelas: dengan modal ratusan ribu, tujuan tahun pertama adalah **membukti
 
 ### Sehari bisa untung atau rugi berapa?
 
-Semua 2.303 hari kerja sejak Februari 2018 dimainkan ulang seolah-olah terjadi hari ini: modal 821 USC (Rp135 ribu), risiko 0,5% per trade, harga dan spread BTC sekarang, lot minimum, dan semua rem. Itu keadaan pemasangan pemilik pada 24 Desember 2026.
+Semua 2.303 hari kerja sejak Februari 2018 dimainkan ulang seolah-olah terjadi hari ini: modal 821 USC (Rp135 ribu), risiko 0,5% per trade, harga dan spread BTC sekarang, lot minimum, dan semua rem.
 
 | Satu hari kerja | Seberapa sering | Hasil |
 |---|---|---|
@@ -144,6 +144,17 @@ Semua 2.303 hari kerja sejak Februari 2018 dimainkan ulang seolah-olah terjadi h
 - **Rem harian** menghentikan entry baru setelah rugi 1,5%. Posisi yang masih terbuka tetap bisa kena SL, jadi rugi sehari bisa sampai sekitar 3%, dan lebih kalau harga melompati SL. Rugi di atas 1,5% terjadi di 2,4% hari.
 
 Batasnya: rem di hitungan ini hanya melihat trade yang sudah selesai, dan pengaruh verifikasi AI belum dihitung. Sebagai pembanding, gladi resik bot lengkap di 22 Oktober sampai 29 November 2026 membuat 45 trade, dan hitungan ini 43. Ulangi untuk modal atau risiko lain dengan `python research/harian.py 1200 0.35`.
+
+**Setelan pemilik sejak 24 Desember 2026, 15.01 WIB:** risiko 1% per trade, batas rugi harian 5%, dan total risiko terbuka 3%. Hitungan yang sama untuk setelan itu, dengan beberapa pilihan di atasnya:
+
+| Risiko per trade | Hari untung | Hari rugi | Hari terburuk | Rem drawdown 15% tersentuh dalam 3 bulan | Akun pernah turun lebih dari 50% dalam setahun |
+|---|---|---|---|---|---|
+| 0,5% (batas harian 1,5%) | +Rp2.200 | −Rp940 | −Rp2.900 | 3–11% | hampir 0% |
+| **1%** | **+Rp4.400** | **−Rp1.800** | **−Rp5.900** | **42–65%** | **1–7%** |
+| 1,5% | +Rp6.900 | −Rp2.900 | −Rp8.900 | 83–94% | 10–38% |
+| 2% | +Rp9.500 | −Rp3.900 | −Rp10.300 | 97–99% | 32–70% |
+
+Rupiah dari backtest. Peluang pertama untuk keunggulan penuh, yang kedua untuk setengahnya, dan keduanya dihitung seolah-olah bot tidak pernah berhenti. Di kode, risiko di atas 1% per trade tetap ditolak. Tabel lengkap 1% ada di `research/results/harian_821_1.csv`.
 
 ## 6. Risiko dan modal
 

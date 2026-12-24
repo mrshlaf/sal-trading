@@ -23,7 +23,7 @@ Isi `results/`:
 | `bulanan_AB.csv`, `bulanan_ABC.csv` | hasil per bulan pada risiko 0,35% |
 | `akun_kecil_*.csv` | hasil menurut modal, dengan lot minimum 0,01 |
 | `skenario_12bulan_*.csv` | 3.000 tahun acak untuk beberapa tingkat risiko |
-| `harian_821_0.5.csv` | hasil `harian.py` untuk modal 821 USC dan risiko 0,5% |
+| `harian_821_0.5.csv`, `harian_821_1.csv` | hasil `harian.py` untuk modal 821 USC, dengan risiko 0,5% dan 1% |
 | `ai_check_awal.csv` | jawaban AI untuk 30 sinyal, sebelum datanya diperbaiki |
 | `ai_check_ulang.csv` | sembilan sinyal yang tadinya ditolak, sesudah diperbaiki |
 | `batas_wajar_*.csv` | seburuk apa hasil bisa jadi hanya karena sial |

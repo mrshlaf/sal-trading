@@ -3,7 +3,8 @@
 Works from research/golden/BTC.csv.gz alone. Every weekday since 2018 is replayed as if it happened today: the same
 balance, today's Bitcoin price and spread, 0.01 lot steps and all account brakes. Brakes look at closed trades only.
 
-Usage: python research/harian.py 821 0.5      (balance in USC, percent risk per trade)
+Usage: python research/harian.py 821 0.5          (balance in USC, percent risk per trade)
+       python research/harian.py 821 1 5 3        (also the daily loss limit and the open risk limit, in percent)
 Writes results/harian_<balance>_<risk>.csv
 """
 
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 from money import HERE, IDR, PRICE, SPREAD, load
 
-MAX_OPEN_RISK, MAX_POSITIONS, DAILY_LOSS = 0.015, 3, 0.015  # config/live.toml
+MAX_OPEN_RISK, MAX_POSITIONS, DAILY_LOSS = 0.015, 3, 0.015  # config/live.toml, the first and last can be given
 OVERRUN = 1.5
 
 
@@ -73,9 +74,11 @@ def longest(mask):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 5):
         sys.exit(__doc__)
     balance, risk = float(sys.argv[1]), float(sys.argv[2])
+    if len(sys.argv) == 5:
+        DAILY_LOSS, MAX_OPEN_RISK = float(sys.argv[3]) / 100, float(sys.argv[4]) / 100
     trades = load("AB")
     recent = trades[trades.entry >= "2022-01-01"]
     half = 0.5 * trades.r.mean()
@@ -106,7 +109,8 @@ if __name__ == "__main__":
             print("hari rugi beruntun terpanjang", longest(days.profit < 0))
             top = days.profit.sort_values(ascending=False)
             print(f"5% hari terbaik menyumbang {top[: len(top) // 20].sum() / top.sum():.0%} dari hasil")
-            print(f"rugi lebih dari 1,5%: {(days.profit < -0.015 * balance).mean():.1%} hari")
+            for share in (0.015, 0.03, 0.05):
+                print(f"rugi lebih dari {share:.1%}: {(days.profit < -share * balance).mean():.1%} hari")
     table = pd.DataFrame(lines).round(3)
     table.to_csv(HERE / "results" / f"harian_{balance:.0f}_{risk:g}.csv", index=False)
     print(f"\nDalam USC, 1 USC = Rp{IDR}\n{table.to_string(index=False)}")

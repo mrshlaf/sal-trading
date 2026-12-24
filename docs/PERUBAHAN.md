@@ -2,6 +2,13 @@
 
 Yang terbaru di atas. Semua tanggal WIB.
 
+## 24 Desember 2026: risiko 1% di pemasangan pemilik
+
+- Atas permintaan pemilik: risiko per trade 0,5% → **1%**, batas rugi harian 1,5% → **5%**, total risiko terbuka 1,5% → **3%**. Rem drawdown tetap 15%.
+- Diatur di `config/live.local.toml` di VPS. Bawaan di repo tetap 0,35% dan 1,5%.
+- Akibatnya: untung dan rugi kira-kira dua kali lipat, dan rem drawdown jauh lebih sering tersentuh. Angkanya di [PLAN.md](PLAN.md#sehari-bisa-untung-atau-rugi-berapa).
+- `research/harian.py` bisa menghitung batas harian dan total risiko yang lain.
+
 ## 24 Desember 2026: perkiraan harian dan tes gangguan
 
 - **Dokumen:** [berapa untung dan rugi dalam sehari](PLAN.md#sehari-bisa-untung-atau-rugi-berapa), dihitung dengan `research/harian.py`.
@@ -25,7 +32,7 @@ Yang terbaru di atas. Semua tanggal WIB.
 - **Baru:** `shared_account = true`. Batas rugi harian hanya menghitung posisi bot ini. Rem drawdown 15% tetap melihat seluruh akun.
 - **Baru:** `config/<profil>.local.toml` untuk pengaturan milik satu komputer. File itu tidak ikut ke GitHub.
 - **VPS:** `deploy/terminal-bersama.conf`, supaya layanan bot ikut terminal MT5 yang dipakai bersama.
-- Risiko di pemasangan pemilik 0,5% per trade, diatur di file lokal. Bawaan di repo tetap 0,35%.
+- Risiko di pemasangan pemilik waktu itu 0,5% per trade, diatur di file lokal. Bawaan di repo tetap 0,35%.
 
 ## 24 Desember 2026: menu Telegram
 
