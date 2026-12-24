@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import os
 import queue
+import re
 import ssl
 import sys
 import threading
@@ -20,6 +22,7 @@ from typing import Any, Protocol
 log = logging.getLogger("sal.telegram")
 
 LIMIT = 4096  # characters Telegram accepts in one message
+TOKEN = re.compile(r"(?<!\d)\d{6,}:[A-Za-z0-9_-]{30,}")
 Buttons = list[list[tuple[str, str]]]  # rows of (label, command)
 
 
@@ -61,6 +64,12 @@ class TelegramError(Exception):
         self.code, self.retry_after = code, retry_after
 
 
+def find_token(text: str) -> str | None:
+    """The token inside a text. People tend to paste the whole message of @BotFather."""
+    match = TOKEN.search(text)
+    return match.group() if match else None
+
+
 def tls_context(bundle: str | None = None) -> ssl.SSLContext:
     """Verify certificates with the system's own store, or with a CA file when a proxy or antivirus needs one."""
     if bundle:
@@ -91,6 +100,8 @@ class Api:
     """The few Bot API calls we need."""
 
     def __init__(self, token: str, bundle: str | None = None, base: str = "https://api.telegram.org") -> None:
+        if not TOKEN.fullmatch(token):
+            raise TelegramError("token tidak dikenal, bentuknya seperti 123456789:AAE...")
         self._url = f"{base}/bot{token}"
         self._context = tls_context(bundle) if base.startswith("https") else None
 
@@ -124,8 +135,8 @@ class Api:
                 answer = {}
             retry = int((answer.get("parameters") or {}).get("retry_after") or 0)
             raise TelegramError(answer.get("description") or f"HTTP {error.code}", error.code, retry) from None
-        except (OSError, ValueError) as error:
-            # The exception text of urllib can contain the URL, and with it the token.
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            # The text of these exceptions can contain the URL, and with it the token.
             raise TelegramError(f"jaringan: {type(error).__name__}") from None
         if not answer.get("ok"):
             raise TelegramError(answer.get("description", "jawaban tidak dikenal"))
@@ -307,6 +318,5 @@ def split_message(text: str, limit: int = LIMIT) -> list[str]:
 
 def strip_tags(text: str) -> str:
     import html
-    import re
 
     return html.unescape(re.sub(r"</?(b|i|u|s|code|pre|a|blockquote)(\s[^>]*)?>", "", text))

@@ -15,8 +15,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from sal.core.clock import JAKARTA
-
-BOT_TOKEN = re.compile(r"\d{6,}:[A-Za-z0-9_-]{30,}")
+from sal.notify.telegram import TOKEN
 
 
 class Redactor:
@@ -28,7 +27,7 @@ class Redactor:
     def __call__(self, text: str) -> str:
         for secret in self._secrets:
             text = text.replace(secret, "***")
-        return BOT_TOKEN.sub("***", text)
+        return TOKEN.sub("***", text)
 
 
 class _Formatter(logging.Formatter):

@@ -170,6 +170,19 @@ def test_errors_never_show_the_token(server, caplog):
     assert TOKEN not in caplog.text
 
 
+def test_nonsense_instead_of_a_token_is_refused_without_repeating_it():
+    with pytest.raises(TelegramError) as caught:
+        Api(f"Use this token to access the HTTP API: {TOKEN}")
+    assert TOKEN not in str(caught.value)
+
+
+def test_a_broken_address_does_not_show_the_token():
+    with pytest.raises(TelegramError) as caught:
+        Api(TOKEN, base="http://127.0.0.1/salah alamat").call("getMe")
+    assert TOKEN not in str(caught.value)
+    assert caught.value.__suppress_context__
+
+
 @pytest.mark.parametrize(
     ("text", "command"),
     [

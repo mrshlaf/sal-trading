@@ -6,7 +6,6 @@ import argparse
 import getpass
 import json
 import logging
-import re
 import signal
 import sys
 import time
@@ -18,9 +17,10 @@ from sal import __version__
 from sal.broker.base import Broker, BrokerError, SetupError
 from sal.config import ROOT, Config, ConfigError, load_config, load_secrets, save_secrets
 from sal.core import clock
-from sal.notify.telegram import Api, ConsoleMessenger, Telegram, TelegramError, strip_tags
+from sal.notify.telegram import Api, ConsoleMessenger, Telegram, TelegramError, find_token, strip_tags
 
 STALE_AFTER = 180  # seconds without a heartbeat
+OWNER_PATIENCE = 600  # seconds to wait for the code during `sal telegram`
 
 log = logging.getLogger("sal")
 
@@ -318,13 +318,13 @@ def telegram_(args) -> int:
         print("Terkirim.")
         return 0
     if args.token_file:
-        token = args.token_file.read_text(encoding="utf-8").strip()
+        token = find_token(args.token_file.read_text(encoding="utf-8"))
     else:
         print("1. Buka @BotFather di Telegram, ketik /newbot, ikuti langkahnya.")
         print("   Pakai bot baru. Satu token tidak bisa dipakai dua program.")
-        token = getpass.getpass("2. Tempel token di sini (tidak akan terlihat): ").strip()
-    if not re.fullmatch(r"\d+:[\w-]{30,}", token):
-        raise ConfigError("Itu bukan token. Bentuknya seperti 123456789:AAE...")
+        token = find_token(getpass.getpass("2. Tempel tokennya saja di sini (tidak akan terlihat): "))
+    if token is None:
+        raise ConfigError("Tidak ada token di situ. Bentuknya seperti 123456789:AAE...")
     api = make_api({**secrets, "TELEGRAM_TOKEN": token})
     try:
         name = api.call("getMe")["username"]
@@ -334,14 +334,14 @@ def telegram_(args) -> int:
     print(f"3. Buka https://t.me/{name} dan kirim angka ini: {code}", flush=True)
     owner = find_owner(api, code)
     if owner is None:
-        raise ConfigError("Tidak ada pesan yang cocok dalam 3 menit. Jalankan lagi.")
+        raise ConfigError(f"Tidak ada pesan yang cocok dalam {OWNER_PATIENCE // 60} menit. Jalankan lagi.")
     path = save_secrets(args.profile, {"TELEGRAM_TOKEN": token, "TELEGRAM_CHAT_ID": str(owner)})
     api.call("sendMessage", chat_id=owner, text="✅ Tersambung. Mulai sekarang bot hanya menuruti akun ini.")
     print(f"Tersimpan di {path.name}.")
     return 0
 
 
-def find_owner(api, code: str, patience: int = 180) -> int | None:
+def find_owner(api, code: str, patience: int = OWNER_PATIENCE) -> int | None:
     """The private chat that sends us the code. Anybody could write to a bot, only the owner knows the code."""
     offset, deadline = 0, time.monotonic() + patience
     while time.monotonic() < deadline:

@@ -124,7 +124,8 @@ def test_only_the_private_chat_with_the_code_becomes_the_owner():
 
 
 def test_telegram_setup_from_a_file(tmp_path, monkeypatch, capsys):
-    (tmp_path / "token").write_text(TOKEN + "\n")
+    message = f"Done! You will find it at t.me/contoh_bot.\n\nUse this token to access the HTTP API:\n{TOKEN}\nKeep it."
+    (tmp_path / "token").write_text(message)
     api, saved = FakeTelegram([update(1, "000042", 7)]), {}
     monkeypatch.setattr(cli, "make_api", lambda secrets: api)
     monkeypatch.setattr(cli, "randbelow", lambda _: 42)
@@ -140,7 +141,7 @@ def test_nonsense_is_not_accepted_as_a_token(tmp_path, monkeypatch, capsys):
     (tmp_path / "token").write_text("halo")
     monkeypatch.setattr(cli, "load_secrets", lambda profile: {})
     assert cli.main(["telegram", "--token-file", str(tmp_path / "token")]) == 2
-    assert "bukan token" in capsys.readouterr().err
+    assert "Tidak ada token" in capsys.readouterr().err
 
 
 # --- sal panic, sal census
