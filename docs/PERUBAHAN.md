@@ -1,0 +1,39 @@
+# Perubahan
+
+Yang terbaru di atas. Semua tanggal WIB.
+
+## 24 Desember 2026: verifikasi AI
+
+- **Baru:** sebelum order dikirim di profil `live`, sinyal ditanyakan ke AI lewat NusaGate. AI hanya bisa setuju atau menolak. Penjelasan lengkap di [AI.md](AI.md).
+- **Batas biaya** Rp200 per hari, terlihat di 📊 Status Akun.
+- **Telegram:** baris AI di kartu OPEN POSITION, kartu AI MENOLAK SINYAL dan AI TIDAK MENJAWAB, dan nilai AI di laporan.
+- **Alasan baru** di 🔎 Cek Kenapa Ga Entry: ditolak AI, AI tidak menjawab, batas biaya AI hari ini habis.
+- **Jurnal:** tabel `verdicts` untuk setiap jawaban AI. Dibuat otomatis, data lama tidak berubah. `sal export` menambah `ai.csv`.
+- **`sal check`** mengirim satu pertanyaan percobaan, sekitar Rp1.
+- **Pengaturan baru:** bagian `[ai]` di config, dan `NUSAGATE_KEY` di `.env.live`. Tanpa key, profil `live` menolak jalan.
+- **Riset:** `research/ai_check.py` dan hasil ujinya di [RISET.md bagian 9](RISET.md#9-verifikasi-ai).
+- Aturan mesin A, B, dan C, SL, lot, dan jam tutup tidak berubah.
+
+## 24 Desember 2026: uang asli di akun bersama
+
+- **Baru:** `shared_account = true`. Batas rugi harian hanya menghitung posisi bot ini. Rem drawdown 15% tetap melihat seluruh akun.
+- **Baru:** `config/<profil>.local.toml` untuk pengaturan milik satu komputer. File itu tidak ikut ke GitHub.
+- **VPS:** `deploy/terminal-bersama.conf`, supaya layanan bot ikut terminal MT5 yang dipakai bersama.
+- Risiko di pemasangan pemilik 0,5% per trade, diatur di file lokal. Bawaan di repo tetap 0,35%.
+
+## 24 Desember 2026: menu Telegram
+
+- Menu dan kartu dibuat mirip bot lama: Scan Pasar, Matriks Multi-TF, Rekap Hari Ini, Cek Posisi, Reset Risk, dan kabar setiap posisi mencapai kelipatan 1R.
+- Hanya tampilan. Aturan trading tidak berubah.
+
+## 24 Desember 2026: simulasi
+
+- **Baru:** profil `simulasi`, dengan harga asli dari broker tapi posisi dan saldo virtual. Menggantikan profil pantau yang hanya mencatat sinyal.
+- Saldo awal virtual 1.800 USC, supaya sinyal A yang biasa cukup untuk lot minimum.
+
+## 24 Desember 2026: versi pertama
+
+- Mesin sinyal A, B, dan C, backtest per menit, mesin pembanding, dan data emas.
+- Bot dengan jurnal, rem akun, laporan, Telegram, halaman pantau, dan sambungan MT5.
+- Pemasangan di Windows dan VPS, tes otomatis di GitHub, dan dokumen rencana, strategi, riset, dan operasi.
+- Token Telegram dikenali dari pesan BotFather yang ditempel utuh, dan tidak pernah muncul di pesan error.

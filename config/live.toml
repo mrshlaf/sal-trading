@@ -30,6 +30,13 @@ max_spread_share_pct = 8.0
 max_entry_delay_s = 120
 min_lot_overrun = 1.5
 
+# Pendapat kedua dari AI tepat sebelum order. AI hanya bisa menyetujui atau menolak, tidak mengubah SL, lot, atau jam tutup.
+# Butuh NUSAGATE_KEY di .env.live
+[ai]
+enabled = true
+daily_limit_idr = 200       # Rp per hari UTC, mulai lagi jam 07.00 WIB. Satu pertanyaan sekitar Rp1
+without_answer = "skip"     # AI mati atau batas habis: "skip" = sinyal dilewati, "trade" = tetap masuk menurut aturan
+
 [reports]
 daily = "06:00"
 error_alert_minutes = 30

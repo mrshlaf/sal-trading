@@ -146,6 +146,16 @@ def make_messenger(secrets: dict[str, str]):
     return telegram
 
 
+def make_advisor(config: Config, secrets: dict[str, str]):
+    from sal.runtime.advisor import Advisor
+
+    if not config.ai.enabled:
+        return None
+    if not secrets.get("NUSAGATE_KEY"):
+        raise ConfigError(f"[ai] menyala, tapi NUSAGATE_KEY belum ada di .env.{config.profile}")
+    return Advisor(config.ai, secrets["NUSAGATE_KEY"], secrets.get("SAL_CA_BUNDLE"))
+
+
 def open_journal(config: Config, read_only: bool = True):
     from sal.runtime.journal import Journal
 
@@ -170,7 +180,9 @@ def check(args) -> int:
     from sal.check import check as inspect
 
     config, secrets = load_config(args.profile), load_secrets(args.profile)
-    ok = inspect(config, secrets, make_broker(config, secrets), make_api(secrets), Report())
+    ok = inspect(
+        config, secrets, make_broker(config, secrets), make_api(secrets), Report(), make_advisor(config, secrets)
+    )
     print("\nSiap jalan." if ok else "\nPerbaiki dulu yang GAGAL.")
     return 0 if ok else 1
 
@@ -181,14 +193,15 @@ def run(args) -> int:
     from sal.runtime.logs import setup_logging
 
     config, secrets = load_config(args.profile), load_secrets(args.profile)
-    private = [secrets.get(name, "") for name in ("TELEGRAM_TOKEN", "MT5_PASSWORD")]
+    private = [secrets.get(name, "") for name in ("TELEGRAM_TOKEN", "MT5_PASSWORD", "NUSAGATE_KEY")]
     setup_logging(config.folder / "logs", private)
     try:
         with SingleInstance(config.folder / "bot.lock"):
             messenger = make_messenger(secrets)
             journal = open_journal(config, read_only=False)
             broker = make_broker(config, secrets)
-            bot = Bot(config, broker, journal, messenger, live_confirm=secrets.get("LIVE_CONFIRM"))
+            confirm, advisor = secrets.get("LIVE_CONFIRM"), make_advisor(config, secrets)
+            bot = Bot(config, broker, journal, messenger, live_confirm=confirm, advisor=advisor)
 
             def stop(*_: object) -> None:
                 bot.stopping.set()

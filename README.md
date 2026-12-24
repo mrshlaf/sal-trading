@@ -13,6 +13,8 @@ Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun d
 | **B** Tembus SNR | M15 tutup menembus support atau resistance | BTC, ETH | BTC |
 | **C** Silang EMA | EMA9 memotong EMA21 di M15 | BTC, ETH | hanya dicatat |
 
+Di profil uang asli, setiap sinyal yang lolos aturan juga ditanyakan ke [AI](docs/AI.md) sebelum order dikirim. AI hanya bisa setuju atau menolak.
+
 SL selalu terpasang di server broker. Semua posisi ditutup paling lambat 15.59 New York, yaitu 02.59 atau 03.59 WIB.
 
 ## Mulai di Windows
@@ -55,7 +57,7 @@ Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` (hala
 config/        pengaturan profil simulasi, demo, dan live
 sal/core/      aturan strategi, ukuran lot, rem akun (tanpa ketergantungan apa pun)
 sal/broker/    sambungan MT5, simulasi, dan broker tiruan untuk tes
-sal/runtime/   bot, jurnal, log, perintah
+sal/runtime/   bot, jurnal, log, perintah, verifikasi AI
 sal/notify/    Telegram dan semua kalimat bot
 sal/backtest/  uji aturan pada data lama
 sal/dashboard/ halaman pantau
@@ -69,7 +71,9 @@ deploy/        file untuk VPS Ubuntu
 - [PLAN.md](docs/PLAN.md): keputusan, target yang masuk akal, risiko, dan tahap sampai uang asli
 - [STRATEGI.md](docs/STRATEGI.md): aturan persis tiap mesin, dengan contoh
 - [RISET.md](docs/RISET.md): bukti, yang gagal, dan batas riset ini
+- [AI.md](docs/AI.md): verifikasi AI, biayanya, dan cara menilai apakah ia membantu
 - [OPERASI.md](docs/OPERASI.md): pasang, jalankan, dan perbaiki
+- [PERUBAHAN.md](docs/PERUBAHAN.md): semua perubahan, dari yang terbaru
 
 ## Yang perlu diingat
 

@@ -178,6 +178,7 @@ Semua baris ini punya tes otomatis, kecuali yang diberi tanda bintang.
 | Dua bot dengan profil sama | yang kedua menolak jalan |
 | Spread melebar, Algo Trading mati, lot minimum kebesaran | sinyal dilewati, alasannya tercatat |
 | Orang lain mengirim perintah ke bot Telegram | diabaikan |
+| AI tidak menjawab, atau batas biayanya habis | ditanya sampai 3 kali, lalu sinyal itu dilewati dan kamu diberi tahu. Posisi yang terbuka tetap dijaga seperti biasa |
 | Bot menggantung lebih dari 5 menit | dihidupkan ulang oleh penjaga, hanya di VPS* |
 
 ## 9. Tahap
@@ -232,13 +233,16 @@ Alarm ini bisa salah. Kalau keunggulan tinggal separuh tapi masih ada, garis 1% 
 
 Mesin pembanding diubah dulu, data golden dibuat ulang, lalu mesin bot disamakan sampai tes hijau lagi.
 
+**Pengecualian: verifikasi AI.** Atas keputusan pemilik, filter ini langsung dipakai di uang asli sejak 24 Desember 2026, tanpa masa shadow di langkah 5. Belum ada bukti ia menambah hasil. Karena itu setiap jawabannya dicatat bersama hasil menurut aturan, supaya bisa dinilai. Cara menilainya ada di [AI.md](AI.md#menilai-apakah-ai-membantu).
+
 ## 12. Yang dibawa dari bot lama, dan yang tidak
 
 Tidak ada satu baris pun kode atau aturan trading dari bot lama. Yang dibawa hanya **fungsi umumnya**, ditulis ulang:
 
 | Dulu | Sekarang |
 |---|---|
-| Status akun, posisi aktif, tombol tutup | 📊 Status Akun, 📋 Posisi Aktif, 🧠 Cek Posisi (tanpa AI) |
+| Status akun, posisi aktif, tombol tutup | 📊 Status Akun, 📋 Posisi Aktif, 🧠 Cek Posisi (fakta saja, tanpa AI) |
+| Verifikasi AI lewat NusaGate | [verifikasi AI](AI.md), hanya bisa setuju atau menolak. Ditambahkan 24 Desember 2026 |
 | Rekap, laporan harian, daily profit | laporan otomatis 06.00 WIB, 💰 Rekap Hari Ini, 💵 Daily Profit, 📑 Laporan Hari Ini, 🏆 Kinerja |
 | Cek kenapa tidak entry | 🔎 Cek Kenapa Ga Entry dan 🔍 Scan Pasar, dengan harga yang ditunggu tiap mesin |
 | Matriks multi-TF | 🎯 Matriks Multi-TF, hanya untuk dibaca, tidak ikut menentukan entry |
@@ -249,7 +253,7 @@ Tidak ada satu baris pun kode atau aturan trading dari bot lama. Yang dibawa han
 
 Yang sengaja **tidak** dibuat:
 
-- filter AI, skor gabungan, dan matriks banyak timeframe: tidak ada bukti menambah hasil, dan sulit diuji
+- skor gabungan, dan matriks banyak timeframe sebagai syarat entry: tidak ada bukti menambah hasil, dan sulit diuji
 - tombol geser SL ke modal: menurunkan hasil dari +0,195R ke +0,152R
 - martingale, grid, averaging: kelihatan menang sampai akun habis
 - trading berita, scalping di bawah M15, dan copy trade

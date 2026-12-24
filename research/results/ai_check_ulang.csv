@@ -1,0 +1,10 @@
+﻿time,engine,trigger,side,r,approve,confidence,cost,seconds,reason
+1790691300,A,opening-range,-1,0.602,True,78,1,1.6,"Bar terakhir tutup dekat ujung terbaik, body +1.19 ATR; spread cuma 2.1% stop."
+1791431100,B,level-break,-1,-1.01,True,78,1,1.4,"Bar tutup di ujung terbaik, body 0,66 ATR, spread 4,1% aman"
+1793318400,B,level-break,-1,-1.004,True,78,1,2.1,"Bar terakhir tutup di ujung terbaik, body 0.98 ATR, spread kecil 1.7%"
+1793635200,A,opening-range,-1,1.139,True,78,6,13.1,"Semua searah, spread 1,7% stop kecil, bar terakhir tutup di ujung terbaik"
+1794411900,A,opening-range,1,1.295,True,72,1,7.3,"Body 0.98 ATR, spread 1.9% stop, tidak ada masalah konkret"
+1795187700,B,level-break,-1,3.835,True,88,6,13.0,"Bar terakhir tutup di ujung terbaik, body 2.32 ATR, spread kecil 1.3%"
+1795606200,B,level-break,-1,-1.005,True,88,1,1.1,"Semua mendukung, spread 2.1% kecil, bar terakhir tutup di ujung terbaik"
+1795706100,A,opening-range,-1,-0.72,True,78,6,13.5,"Body 2.28 ATR, spread 1.1% stop, trend searah; tidak ada masalah konkret"
+1795791600,A,session-move,-1,-0.383,True,78,1,1.0,"Bar terakhir tutup di ujung terbaik, body +2.93 ATR, spread kecil 0.5%"

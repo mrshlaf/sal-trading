@@ -13,6 +13,7 @@ from sal.core.engines import ENGINE_NAMES, HISTORY_BARS
 from sal.core.sizing import position_size
 from sal.notify.cards import Cards, percent
 from sal.notify.telegram import Api, TelegramError
+from sal.runtime.advisor import Advisor
 
 GOOD, WARN, BAD = "OK   ", "CEK  ", "GAGAL"
 
@@ -27,9 +28,18 @@ class Report:
         self._say(f"[{state}] {text}")
 
 
-def check(config: Config, secrets: dict[str, str], broker: Broker, telegram: Api | None, out: Report) -> bool:
+def check(
+    config: Config,
+    secrets: dict[str, str],
+    broker: Broker,
+    telegram: Api | None,
+    out: Report,
+    advisor: Advisor | None = None,
+) -> bool:
     out.line(GOOD, f"Konfigurasi {config.profile}: risiko {percent(config.limits.risk_per_trade)} per trade")
     _check_telegram(secrets, telegram, out)
+    if advisor:
+        _check_ai(config, advisor, out)
     try:
         broker.connect()
         account = broker.account()
@@ -65,6 +75,16 @@ def _check_telegram(secrets: dict[str, str], telegram: Api | None, out: Report) 
         out.line(GOOD, f"Telegram tersambung ke @{telegram.call('getMe')['username']}")
     except TelegramError as error:
         out.line(BAD, f"Telegram: {error}")
+
+
+def _check_ai(config: Config, advisor: Advisor, out: Report) -> None:
+    """One real question, about one rupiah."""
+    verdict = advisor.judge({"note": "connection test, approve it"})
+    limit = Cards.idr(config.ai.daily_limit_idr)
+    if verdict.approve is None:
+        out.line(BAD, f"AI {config.ai.model}: {verdict.reason}")
+    else:
+        out.line(GOOD, f"AI {config.ai.model} menjawab dalam {verdict.seconds:.1f} detik, batas {limit} per hari")
 
 
 def _check_live(config: Config, secrets: dict[str, str], login: int, out: Report) -> None:

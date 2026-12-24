@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from sal.broker.base import Account, Position, Quote
 from sal.core import clock
-from sal.core.engines import ENGINE_NAMES, ENGINES, Outlook, entry_problem
+from sal.core.engines import ENGINE_NAMES, ENGINES, Outlook, Signal, entry_problem
 from sal.core.risk import Limits
 from sal.reports import Health, Period, Tally
 from sal.runtime.journal import TradeRow
@@ -38,6 +38,9 @@ REASONS = {
     "stop-too-close": "SL terlalu dekat menurut broker",
     "not-tradable": "simbol tidak bisa ditradingkan",
     "error": "terjadi error, lihat log",
+    "ai-no": "ditolak AI",
+    "ai-off": "AI tidak menjawab",
+    "ai-budget": "batas biaya AI hari ini habis",
 }
 EXITS = {
     "stop": "kena SL",
@@ -189,12 +192,25 @@ class Cards:
         amount = num(abs(value) * self.idr_rate, 0)
         return f"{'-' if value < 0 and amount != '0' else ''}Rp{amount}"
 
+    @staticmethod
+    def idr(value: float) -> str:
+        """An amount that already is in rupiah."""
+        return f"Rp{num(value, 0)}"
+
     def price(self, value: float) -> str:
         return num(value, self.digits)
 
     # --- trades
 
-    def opened(self, t: TradeRow, signal: dict | None, account: Account, atr: float | None, room: float) -> str:
+    def opened(
+        self,
+        t: TradeRow,
+        signal: dict | None,
+        account: Account,
+        atr: float | None,
+        room: float,
+        verdict: dict | None = None,
+    ) -> str:
         """`room` is what may still be lost today."""
         width = abs(t.entry_price - t.stop)
         why = [f"📡 <b>ANALISA SINYAL</b> · {self.label}", row("Mesin", f"{t.engine} {ENGINE_NAMES[t.engine]}")]
@@ -203,6 +219,11 @@ class Cards:
         if atr:
             why.append(row("SL ATR", num(width / atr, 1)))
         why.append(f"• <b>Alasan</b>     : {self.why(t.trigger, t.side, signal['detail'] if signal else {})}")
+        if verdict and verdict["approve"]:
+            said = html.escape(verdict["reason"])
+            why.append(f"• <b>AI</b>         : ✅ setuju <code>{num(verdict['confidence'], 0)}%</code> {said}")
+        elif verdict:
+            why.append("• <b>AI</b>         : ⚪ tidak menjawab, jalan menurut aturan")
         deal = [
             row("Pair", t.symbol),
             f"• <b>Side</b>       : {way(t.side)}",
@@ -216,6 +237,29 @@ class Cards:
             row("Sisa Kuota", self.money(room), "rugi hari ini"),
         ]
         return "\n".join([LINE, *why, LINE, "🚀 <b>OPEN POSITION</b>", LINE, *deal, LINE])
+
+    def ai_verdict(self, s: Signal, approve: bool | None, reason: str, blocked: bool) -> str:
+        """Sent when the AI said no, or said nothing."""
+        lines = [
+            row("Sinyal", s.symbol, f"({'BUY' if s.side > 0 else 'SELL'}) {s.engine} {ENGINE_NAMES[s.engine]}"),
+            row("Harga", self.price(s.price)),
+            f"• <b>Alasan</b>     : {html.escape(reason) or '-'}",
+            f"• <b>Akibat</b>     : {'sinyal dilewati, tidak ada order' if blocked else 'jalan menurut aturan'}",
+        ]
+        title = "🤖 <b>AI MENOLAK SINYAL</b>" if approve is False else "🤖 <b>AI TIDAK MENJAWAB</b>"
+        return frame(f"{title} · {self.label}", lines)
+
+    def ai_score(self, verdicts: list[dict]) -> str:
+        """Did listening to the AI pay? Every signal counts with the result it had according to the rules."""
+
+        def part(rows: list[dict]) -> str:
+            known = [v["r"] for v in rows if v["r"] is not None]
+            return f"{len(rows)} ({signed(sum(known))}R)" if known else str(len(rows))
+
+        yes, no = ([v for v in verdicts if v["approve"] == answer] for answer in (1, 0))
+        text = f"🤖 AI setuju {part(yes)}, tolak {part(no)}"
+        silent = len(verdicts) - len(yes) - len(no)
+        return text + (f", tidak menjawab {silent}" if silent else "") + f", biaya {self.idr(_cost(verdicts))}"
 
     def milestone(self, t: TradeRow, p: Position, r: float) -> str:
         return frame(
@@ -299,7 +343,9 @@ class Cards:
         open_risk: float,
         today: Tally,
         now: int,
+        ai: tuple[float, float] | None = None,
     ) -> str:
+        """`ai` is what the AI cost today and what it may cost, in rupiah."""
         rows = [f"• <b>Bot</b>        : {state}"]
         if account:
             room = max(0.0, limits.daily_loss + day_change) * account.equity
@@ -312,6 +358,8 @@ class Cards:
                 row("Drawdown", percent(drawdown, 1), f"(rem di {percent(limits.max_drawdown, 0)})"),
                 row("Posisi", str(open_trades), f"risiko terbuka {self.money(open_risk)} ({share})"),
             ]
+        if ai:
+            rows.append(row("AI", "aktif", f"hari ini {self.idr(ai[0])} dari {self.idr(ai[1])}"))
         rows += [f"• <b>Selesai</b>    : {self.tally(today)}", f"• <b>Jadwal</b>     : {self.session_hours(now)}"]
         return frame(f"📊 <b>STATUS AKUN</b> · {self.label}", rows)
 
@@ -459,6 +507,8 @@ class Cards:
         lines.append(f"Sinyal {x.signals}, masuk {x.entered}")
         if x.not_entered:
             lines.append(f"Tidak masuk: {reasons(x.not_entered)}")
+        if x.verdicts:
+            lines.append(self.ai_score(x.verdicts))
         if x.matched or x.missing or x.extra:
             total = x.matched + x.missing + x.extra
             verdict = "✓" if not (x.missing or x.extra) else "⚠️ lihat log"
@@ -551,6 +601,10 @@ class Cards:
             return "🧯 Tidak ada error tercatat."
         body = "\n\n".join(html.escape(_shorten(entry)) for entry in entries)
         return f"🧯 <b>{len(entries)} catatan terakhir</b>\n<pre>{body}</pre>"
+
+
+def _cost(verdicts: list[dict]) -> float:
+    return sum(v["cost"] for v in verdicts)
 
 
 def _shorten(entry: str, limit: int = 700) -> str:

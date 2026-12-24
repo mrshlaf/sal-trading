@@ -125,7 +125,23 @@ Hasil itu sejalan dengan [replikasi di blog MQL5](https://www.mql5.com/en/blogs/
 
 Yang menguatkan: mengikuti tren sudah untung lebih dari seratus tahun di banyak pasar ([AQR](https://www.aqr.com/insights/research/journal-article/a-century-of-evidence-on-trend-following-investing)), dan momentum dalam sehari di Bitcoin juga ditemukan peneliti lain ([Shen, Urquhart, dan Wang](https://centaur.reading.ac.uk/100181)).
 
-## 9. Antrean
+## 9. Verifikasi AI
+
+Diuji 24 Desember 2026 dengan `deepseek-v4.1-flash` pada 30 trade A dan B dari 20 September sampai 30 November 2026, dipilih merata tanpa melihat hasilnya. Tabelnya di `research/results/ai_check_awal.csv` dan `ai_check_ulang.csv`.
+
+| Putaran pertama | Trade | Hasil menurut aturan |
+|---|---|---|
+| AI setuju | 20 | +1,58R |
+| AI menolak | 9 | **+2,75R** |
+| Tidak menjawab | 1 | +0,61R |
+
+Penolakannya justru membuang untung. Sebabnya ketemu: posisi penutupan bar dikirim sebagai persen, dan AI membaca "98%" pada sinyal **jual** sebagai "tutup di atas, melawan arah", padahal artinya tutup di ujung terbaik untuk jual. Datanya diubah menjadi kata-kata, lalu sembilan sinyal yang ditolak ditanyakan lagi: semuanya disetujui, dengan alasan yang benar.
+
+Setup buatan yang sengaja jelek, dengan break yang sudah berbalik dan semua tren melawan, ditolak untuk beli maupun jual.
+
+Yang bisa disimpulkan: AI sekarang membaca data dengan benar, dan jarang menolak. Yang **tidak** bisa disimpulkan: bahwa AI menambah untung. Tiga puluh trade terlalu sedikit, dan sesudah perbaikan hanya sembilan sinyal itu yang diuji lagi.
+
+## 10. Antrean
 
 | Ide | Keadaan |
 |---|---|
@@ -134,7 +150,7 @@ Yang menguatkan: mengikuti tren sudah untung lebih dari seratus tahun di banyak 
 | Beli saat indeks AS turun beberapa hari | menang 71%, t 3,3, tapi butuh modal sekitar 10.600 USC, dan pada tujuh indeks sekaligus sedikit di bawah syarat lulus |
 | Emas, sesi New York | butuh sekitar 3.640 USC, dan harus lulus ulang dengan aturan mesin A yang sekarang |
 
-## 10. Mengulang sendiri
+## 11. Mengulang sendiri
 
 ```
 .venv\Scripts\python -m pip install -e ".[research,dev]"
@@ -146,6 +162,9 @@ rem backtest lengkap, sekitar 15 detik
 
 rem bandingkan mesin bot dengan mesin pembanding, trade demi trade
 .venv\Scripts\python research\check_parity.py BTC
+
+rem tanya AI tentang 30 sinyal lama, sekitar Rp30 sampai Rp100. Butuh NUSAGATE_KEY
+.venv\Scripts\python research\ai_check.py 30
 
 rem tabel modal, simulasi 12 bulan, dan garis berhenti
 .venv\Scripts\python research\money.py AB

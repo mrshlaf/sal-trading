@@ -35,6 +35,7 @@ from sal.core.risk import AccountState, Performance, entry_block
 from sal.core.sizing import position_size
 from sal.notify.cards import Cards, day_text, duration, engine_modes, percent
 from sal.notify.telegram import Messenger
+from sal.runtime.advisor import MIN_BARS, RESERVE, TRIES, Advisor, Verdict, facts
 from sal.runtime.commands import Commands
 from sal.runtime.daycheck import compare, replay_day
 from sal.runtime.journal import Journal, TradeRow
@@ -61,10 +62,12 @@ class Bot:
         messenger: Messenger,
         clock_now: Callable[[], float] = time.time,
         live_confirm: str | None = None,
+        advisor: Advisor | None = None,
     ) -> None:
         self.config, self.broker, self.journal, self.messenger = config, broker, journal, messenger
         self.now_from = clock_now
         self.live_confirm = live_confirm
+        self.advisor = advisor
         self.cards = Cards(config.label, idr_rate=config.idr_rate)
         self.commands = Commands(self)
         self.stopping = threading.Event()
@@ -84,6 +87,8 @@ class Bot:
         self._synced = False
         self._seen: dict[str, int] = {}  # symbol -> close time of the last bar looked at
         self._todo: list[tuple[int, Signal]] = []
+        self._asked: dict[int, int] = {}  # signal -> UTC day on which the AI was asked
+        self._verdicts: dict[int, Verdict] = {}
         self._close_after: dict[int, int] = {}
         self._failures: dict[int, int] = {}
         self._gone: dict[int, int] = {}
@@ -202,6 +207,8 @@ class Bot:
             note = "\n🧪 Simulasi: harga asli dari broker, posisi dan saldo virtual. Tidak ada order yang dikirim."
         elif not self.may_trade():
             note = "\n⚠️ Uang asli belum diizinkan, jadi bot hanya mencatat sinyal."
+        if self.advisor:
+            note += f"\n🤖 Verifikasi AI aktif, batas {self.cards.idr(self.config.ai.daily_limit_idr)} per hari."
         if self.config.shared_account:
             note += "\n🤝 Akun dipakai bersama bot lain. Batas rugi harian hanya menghitung posisi bot ini."
         self.messenger.send(
@@ -257,7 +264,8 @@ class Bot:
             stream = self.streams.get(t.symbol)
             atr = stream.atr_m15.value if stream else None
             signal = self.journal.signal(t.signal_id)
-            self.messenger.send(self.cards.opened(t, signal, self.account, atr, self.room_today()))
+            verdict = self.journal.verdict(t.signal_id)
+            self.messenger.send(self.cards.opened(t, signal, self.account, atr, self.room_today(), verdict))
         if not p.stop:
             self._restore_stop(t, p, now)
         r = (p.price - t.entry_price) * t.side / abs(t.entry_price - t.stop)
@@ -542,10 +550,14 @@ class Bot:
         for item in list(self._todo):
             signal_id, signal = item
             if now - signal.time > self.config.limits.max_entry_delay:
-                decision, reason = "missed", "late"
+                unanswered = signal_id in self._asked and signal_id not in self._verdicts
+                decision, reason = ("skipped", "ai-off") if unanswered else ("missed", "late")
             else:
                 try:
-                    decision, reason = self._enter(signal, signal_id, now)
+                    outcome = self._enter(signal, signal_id, now)
+                    if outcome is None:
+                        continue  # the AI is still thinking
+                    decision, reason = outcome
                 except BrokerError as error:
                     log.warning("Belum bisa memproses sinyal %s %s: %s", signal.symbol, signal.engine, error)
                     continue  # try again until the signal is too old
@@ -553,13 +565,16 @@ class Bot:
                     self.problem("sinyal", error, now)
                     decision, reason = "skipped", "error"
             self._todo.remove(item)
+            self._asked.pop(signal_id, None)
+            self._verdicts.pop(signal_id, None)
             self.journal.decide(signal_id, decision, reason)
             sent = sent or decision == "entered"
             log.info("%s %s: %s %s", signal.symbol, signal.engine, decision, reason)
         if sent:
             self._sync(now)
 
-    def _enter(self, s: Signal, signal_id: int, now: int) -> tuple[str, str]:
+    def _enter(self, s: Signal, signal_id: int, now: int) -> tuple[str, str] | None:
+        """Decision and reason, or None when the AI has not answered yet and all of this has to be done again."""
         limits = self.config.limits
         problem = entry_problem(s.engine, now)
         if problem:
@@ -603,6 +618,10 @@ class Bot:
         tag = order_tag(s)
         if self.journal.by_tag(tag) or self.broker.find(tag, s.time):
             return "skipped", "duplicate"
+        if self.advisor:
+            opinion = self._second_opinion(s, signal_id, quote.spread, now)
+            if opinion != "":
+                return ("skipped", opinion) if opinion else None
         trade_id = self.journal.plan(
             **{"signal_id": signal_id, "tag": tag, "symbol": s.symbol, "engine": s.engine, "trigger": s.trigger},
             **{"side": s.side, "lots": size.lots, "created_at": now, "flat_at": clock.next_flat(now)},
@@ -622,6 +641,54 @@ class Bot:
         else:
             log.warning("Nasib order %s belum jelas: %s", tag, result.detail)
         return "entered", ""
+
+    # --- the AI
+
+    def _second_opinion(self, s: Signal, signal_id: int, spread: float, now: int) -> str | None:
+        """Empty when the order may go, the reason to skip this signal, or None while the AI is thinking."""
+        verdict = self._verdicts.get(signal_id)
+        if verdict is None:
+            if signal_id not in self._asked:
+                if self.ai_spent(now) + TRIES * RESERVE > self.config.ai.daily_limit_idr:
+                    return self._judge(s, signal_id, Verdict(None, "batas biaya harian habis"), "ai-budget", now)
+                bars = [b for b in self.broker.bars(s.symbol, MIN_BARS + 3) if b.time < s.time][-MIN_BARS:]
+                data = facts(s, bars, self.streams[s.symbol].outlook(now), spread, now)
+                self._asked[signal_id] = self._ai_day(now)
+                self._ai_pay(TRIES * RESERVE, now)  # set aside, so a crash can not make an answer free
+                self.advisor.ask(signal_id, data)
+            verdict = self.advisor.answer(signal_id)
+            if verdict is None:
+                return None
+            if self._asked[signal_id] == self._ai_day(now):
+                self._ai_pay(verdict.cost - TRIES * RESERVE, now)
+        return self._judge(s, signal_id, verdict, "ai-off", now)
+
+    def _judge(self, s: Signal, signal_id: int, verdict: Verdict, silent: str, now: int) -> str:
+        """Write a new verdict down once. `silent` is the reason to skip when there is no answer."""
+        blocked = not verdict.approve if verdict.approve is not None else self.config.ai.without_answer == "skip"
+        if signal_id not in self._verdicts:
+            self._verdicts[signal_id] = verdict
+            values = {"approve": verdict.approve, "confidence": verdict.confidence, "reason": verdict.reason}
+            values |= {"cost": verdict.cost, "seconds": verdict.seconds, "model": self.config.ai.model}
+            self.journal.save_verdict(signal_id, time=now, **values)
+            log.info("AI %s %s: %s, %s", s.symbol, s.engine, verdict.approve, verdict.reason)
+            if verdict.approve is not True:
+                self.messenger.send(self.cards.ai_verdict(s, verdict.approve, verdict.reason, blocked))
+        if not blocked:
+            return ""
+        return silent if verdict.approve is None else "ai-no"
+
+    @staticmethod
+    def _ai_day(now: int) -> int:
+        return now // clock.DAY
+
+    def ai_spent(self, now: int) -> float:
+        """Rupiah spent on the AI since 00:00 UTC."""
+        day, spent = self.journal.get("ai_spent", [None, 0.0])
+        return spent if day == self._ai_day(now) else 0.0
+
+    def _ai_pay(self, rupiah: float, now: int) -> None:
+        self.journal.set("ai_spent", [self._ai_day(now), max(0.0, self.ai_spent(now) + rupiah)])
 
     # --- reports
 

@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS checks(
   extra INTEGER NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(day, symbol));
 CREATE TABLE IF NOT EXISTS equity(
   time INTEGER PRIMARY KEY, balance REAL NOT NULL, equity REAL NOT NULL, value REAL NOT NULL, drawdown REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS verdicts(
+  signal_id INTEGER PRIMARY KEY REFERENCES signals(id), time INTEGER NOT NULL, approve INTEGER,
+  confidence REAL NOT NULL, reason TEXT NOT NULL, cost REAL NOT NULL, seconds REAL NOT NULL, model TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS commands(
   id INTEGER PRIMARY KEY, time INTEGER NOT NULL, name TEXT NOT NULL, argument TEXT NOT NULL, done INTEGER NOT NULL);
 """
@@ -152,6 +155,27 @@ class Journal:
     def signal(self, signal_id: int | None) -> dict | None:
         row = self._db.execute("SELECT * FROM signals WHERE id=?", (signal_id,)).fetchone()
         return {**dict(row), "detail": json.loads(row["detail"])} if row else None
+
+    # --- what the AI said about a signal. `approve` is 1, 0, or None when there was no answer
+
+    def save_verdict(self, signal_id: int, **values: Any) -> None:
+        with self._db:
+            self._write("INSERT OR REPLACE", "verdicts", {"signal_id": signal_id, **values})
+
+    def verdict(self, signal_id: int | None) -> dict | None:
+        row = self._db.execute("SELECT * FROM verdicts WHERE signal_id=?", (signal_id,)).fetchone()
+        return dict(row) if row else None
+
+    def verdicts(self, start: int, end: int) -> list[dict]:
+        """Verdicts with their signal, and `r`: what the rules earned with it, None while that is unknown."""
+        rows = self._db.execute(
+            "SELECT s.time, s.symbol, s.engine, s.side, s.decision, v.approve, v.confidence, v.reason, v.cost,"
+            " v.seconds, v.model, p.r FROM verdicts v JOIN signals s ON s.id=v.signal_id"
+            " LEFT JOIN paper p ON p.symbol=s.symbol AND p.engine=s.engine AND p.signal_time=s.time"
+            " WHERE s.time>? AND s.time<=? ORDER BY s.time, s.id",
+            (start, end),
+        )
+        return [dict(row) for row in rows]
 
     # --- trades
 

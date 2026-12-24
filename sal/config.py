@@ -23,6 +23,7 @@ SECRET_NAMES = (
     "MT5_DEDICATED",
     "LIVE_CONFIRM",
     "SAL_CA_BUNDLE",
+    "NUSAGATE_KEY",
 )
 
 
@@ -38,6 +39,18 @@ class Reports:
 
 
 @dataclass(frozen=True)
+class Ai:
+    """A second opinion before every order. The key is NUSAGATE_KEY in the secrets file."""
+
+    enabled: bool = False
+    url: str = "https://api.nusagate.com/v1/chat/completions"
+    model: str = "deepseek-v4.1-flash"
+    daily_limit_idr: float = 200.0  # per UTC day, so it starts again at 07:00 in Jakarta
+    timeout_s: float = 12.0  # per try, and there are three tries
+    without_answer: str = "skip"  # or "trade": what happens to a signal when the model gives no answer
+
+
+@dataclass(frozen=True)
 class Config:
     profile: str
     account: str  # "demo", "live", or "paper" (real prices, pretend positions)
@@ -49,6 +62,7 @@ class Config:
     idr_rate: float = 165.0  # rupiah for one unit of the account currency
     suffixes: tuple[str, ...] = ("c", "m", "")
     reports: Reports = field(default_factory=Reports)
+    ai: Ai = field(default_factory=Ai)
     folder: Path = ROOT / "runtime"
 
     @property
@@ -88,6 +102,8 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
     symbols = data.pop("symbols", {})
     risk = _section(data.pop("risk", {}), "risk", PERCENT | {"max_positions", "max_entry_delay_s", "min_lot_overrun"})
     reports = _section(data.pop("reports", {}), "reports", {f.name for f in fields(Reports)})
+    ai = Ai(**_section(data.pop("ai", {}), "ai", {f.name for f in fields(Ai)}))
+    _check_ai(ai)
     _section(data, "bagian atas", {"account", "armed", "shared_account", "paper_balance", "idr_rate", "suffixes"})
 
     account = data.get("account")
@@ -130,6 +146,7 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
         idr_rate=rate,
         suffixes=tuple(data.get("suffixes", ("c", "m", ""))),
         reports=Reports(**reports),
+        ai=ai,
         folder=folder,
     )
     clock_minutes(result.reports.daily)
@@ -174,6 +191,23 @@ def _check_limits(x: Limits) -> None:
     for message, ok in rules.items():
         if not ok:
             raise ConfigError(message)
+
+
+def _check_ai(x: Ai) -> None:
+    numbers = {"daily_limit_idr": x.daily_limit_idr, "timeout_s": x.timeout_s}
+    for name in numbers:
+        _number(numbers, name)
+    rules = {
+        "enabled harus true atau false": isinstance(x.enabled, bool),
+        "url harus diawali https://": isinstance(x.url, str) and x.url.startswith("https://"),
+        "model harus diisi": isinstance(x.model, str) and bool(x.model),
+        "daily_limit_idr harus di antara 10 dan 5000": 10 <= x.daily_limit_idr <= 5000,
+        "timeout_s harus di antara 3 dan 30": 3 <= x.timeout_s <= 30,  # three tries have to fit in the entry delay
+        'without_answer harus "skip" atau "trade"': x.without_answer in ("skip", "trade"),
+    }
+    for message, ok in rules.items():
+        if not ok:
+            raise ConfigError(f"[ai] {message}")
 
 
 def clock_minutes(text: str) -> int:

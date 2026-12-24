@@ -6,6 +6,8 @@
 - `sal/core/` tidak boleh mengimpor bagian lain dari repo. Backtest, gladi resik, dan bot asli harus terus memakai mesin sinyal yang sama.
 - Jawaban `None` dari MT5 adalah kegagalan, bukan daftar kosong. Order yang nasibnya tidak jelas dicari, tidak dikirim ulang.
 - Waktu di dalam kode adalah detik UTC. New York hanya untuk jam sesi, Jakarta hanya untuk tampilan.
+- AI di `sal/runtime/advisor.py` hanya boleh setuju atau menolak. Jangan biarkan ia mengubah SL, lot, atau jam tutup, dan jangan kirim nomor akun, saldo, atau lot ke sana.
+- Setiap perubahan yang terasa oleh pengguna dicatat di `docs/PERUBAHAN.md`.
 - Teks untuk pengguna ditulis dalam bahasa Indonesia dan dikumpulkan di `sal/notify/cards.py`. Komentar kode dalam bahasa Inggris.
 
 Sebelum commit:

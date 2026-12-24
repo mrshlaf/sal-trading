@@ -31,6 +31,8 @@ Jam New York berikutnya maju pada 14 Maret 2027 dan mundur pada 7 November 2027.
 6. Mesin B dan C libur dari Jumat sore sampai Minggu sore New York, dan tidak entry antara 15.00 dan 18.30 New York. Mesin A hanya jalan Senin sampai Jumat.
 7. Tidak ada martingale, averaging, grid, atau menambah lot setelah rugi.
 
+- Di profil uang asli, sinyal yang sudah lolos semua aturan ditanyakan dulu ke [AI](AI.md). AI hanya bisa setuju atau menolak. SL, lot, dan jam tutup selalu dari aturan di halaman ini.
+
 ## Mesin A: sesi New York
 
 Idenya: kalau pasar sudah memilih arah di awal sesi New York, arah itu sering berlanjut sampai sesi tutup.

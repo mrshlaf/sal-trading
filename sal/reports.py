@@ -53,6 +53,7 @@ class Period:
     slippage: list[float] = field(default_factory=list)  # entry slippage per trade, in R
     gaps: list[float] = field(default_factory=list)  # real result minus paper result of the same trade, in R
     trades: list[TradeRow] = field(default_factory=list)
+    verdicts: list[dict] = field(default_factory=list)  # what the AI said, with the result of the rules
 
 
 def summarize(journal: Journal, first_day: int, last_day: int) -> Period:
@@ -92,6 +93,7 @@ def summarize(journal: Journal, first_day: int, last_day: int) -> Period:
         slippage=[slip for trade in closed if (slip := entry_slippage(trade)) is not None],
         gaps=[real - paper_r for real, paper_r in pairs if real is not None and paper_r is not None],
         trades=closed,
+        verdicts=journal.verdicts(start, end),
     )
 
 
@@ -159,7 +161,7 @@ def month_of(day: int) -> tuple[int, int]:
 
 
 def export_csv(journal: Journal, folder: Path) -> list[Path]:
-    """profit_harian.csv, trades.csv, signals.csv and paper.csv, ready for Excel."""
+    """profit_harian.csv, trades.csv, signals.csv, paper.csv and, when the AI was asked, ai.csv. Ready for Excel."""
     folder.mkdir(parents=True, exist_ok=True)
     trades = journal.closed()
     files = [
@@ -167,6 +169,9 @@ def export_csv(journal: Journal, folder: Path) -> list[Path]:
         write_csv(folder / "signals.csv", [_signal_line(s) for s in journal.signals(0, 1 << 40)]),
         write_csv(folder / "paper.csv", [_paper_line(p) for p in journal.paper(0, 1 << 40)]),
     ]
+    verdicts = journal.verdicts(0, 1 << 40)
+    if verdicts:
+        files.append(write_csv(folder / "ai.csv", [_verdict_line(v) for v in verdicts]))
     if trades:
         first, last = clock.trading_day(trades[0].exit_time), clock.trading_day(trades[-1].exit_time)
         total, lines = 0.0, []
@@ -210,6 +215,11 @@ def _trade_line(t: TradeRow) -> dict:
 
 def _signal_line(s: dict) -> dict:
     return {**s, "time": _wib(s["time"]), "seen_at": _wib(s["seen_at"]), "side": "beli" if s["side"] > 0 else "jual"}
+
+
+def _verdict_line(v: dict) -> dict:
+    answer = {1: "setuju", 0: "tolak"}.get(v["approve"], "tidak menjawab")
+    return {**v, "time": _wib(v["time"]), "side": "beli" if v["side"] > 0 else "jual", "approve": answer}
 
 
 def _paper_line(p: dict) -> dict:

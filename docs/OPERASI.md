@@ -84,7 +84,7 @@ Isi folder `runtime/<profil>/`:
 | `journal.sqlite` | semua sinyal, trade, dan hitungan. Jangan dihapus |
 | `logs/sal.log`, `logs/error.log` | catatan jalan dan catatan error |
 | `backups/` | salinan jurnal harian, 30 hari terakhir |
-| `exports/` | hasil `sal export` |
+| `exports/` | hasil `sal export`, termasuk `ai.csv` berisi semua jawaban AI |
 | `heartbeat.json` | tanda bot masih hidup |
 
 ## 7. Halaman pantau
@@ -190,6 +190,10 @@ Hanya setelah semua syarat di [PLAN.md bagian 9](PLAN.md#9-tahap) terpenuhi.
 5. Buka kunci kedua: `LIVE_CONFIRM=<nomor akun>` di `.env.live`.
 6. Jalankan ulang: `start.bat live`
 
+### Menyalakan verifikasi AI
+
+Di `config/live.toml` AI sudah menyala, jadi `NUSAGATE_KEY=<API key NusaGate>` wajib ada di `.env.live`. Tanpa itu bot menolak jalan. `sal check --profile live` mengirim satu pertanyaan percobaan, sekitar Rp1. Mematikan, mengganti batas biaya, dan semua pengaturan lain dijelaskan di [AI.md](AI.md).
+
 ### Berbagi akun dan terminal dengan bot lain
 
 Bisa, karena tiap bot hanya mengurus posisi dengan nomor magic miliknya. Tapi risikonya bertumpuk, dan dua hal perlu diatur:
@@ -228,5 +232,7 @@ Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dij
 | `token ini sedang dipakai program lain` | dua program memakai token Telegram yang sama. Buat bot baru di @BotFather |
 | Telegram `jaringan: …` terus-menerus | internet, atau antivirus yang mengganti sertifikat. Isi `SAL_CA_BUNDLE` dengan file sertifikatnya |
 | `Jam server broker lebih maju …` | jam komputer salah. Nyalakan sinkronisasi waktu di Windows |
+| `NUSAGATE_KEY belum ada` | isi `NUSAGATE_KEY` di `.env.<profil>`, atau tulis `[ai] enabled = false` di `config/<profil>.local.toml` |
+| `AI TIDAK MENJAWAB` terus-menerus | NusaGate sedang gangguan, saldonya habis, atau API key salah (`HTTP 401`). Coba `sal check`. Kalau mau tetap trading tanpa AI, lihat [AI.md](AI.md#pengaturan) |
 | Tidak ada entry seharian | tekan 🔎 Cek Kenapa Ga Entry. Hari tanpa entry sama sekali memang jarang, sekitar 1 dari 100 |
 | Bot mati, posisi masih terbuka | `sal panic` menutup semua posisi bot langsung ke MT5. Kalau itu pun gagal, tutup dari aplikasi MT5 di HP |

@@ -107,6 +107,7 @@ class Commands:
                 open_risk=state.open_risk,
                 today=bot.today(now),
                 now=now,
+                ai=(bot.ai_spent(now), bot.config.ai.daily_limit_idr) if bot.advisor else None,
             )
         )
 
