@@ -8,7 +8,7 @@
 6. [Kebiasaan harian](#6-kebiasaan-harian)
 7. [Halaman pantau](#7-halaman-pantau)
 8. [Pasang di VPS Ubuntu](#8-pasang-di-vps-ubuntu)
-   - [Profil pantau: menumpang di terminal bot lain](#profil-pantau-menumpang-di-terminal-bot-lain)
+   - [Simulasi di terminal bot lain](#simulasi-di-terminal-bot-lain)
 9. [Pindah ke uang asli](#9-pindah-ke-uang-asli)
 10. [Memperbarui dan cadangan](#10-memperbarui-dan-cadangan)
 11. [Kalau ada masalah](#11-kalau-ada-masalah)
@@ -73,7 +73,7 @@ Supaya bot jalan sendiri setiap Windows menyala: tekan Win+R, ketik `shell:start
 |---|---|
 | Setiap pagi, laporan 06.00 WIB | "Sinyal bot cocok dengan hitung ulang" harus ✓, "Catatan error" harus "tidak ada" |
 | Sabtu pagi, rekap mingguan | "Masih wajar?", dan selisih nyata dengan hitungan |
-| Awal bulan | rekap bulanan. Tekan 📁 Kirim CSV kalau mau mengolahnya di Excel |
+| Awal bulan | rekap bulanan. Tekan 📈 Audit CSV kalau mau mengolahnya di Excel |
 
 Selain itu, biarkan bot bekerja. Menutup posisi untung lebih awal terasa enak, tapi justru membuang trade yang menghasilkan hampir semua keuntungan.
 
@@ -101,7 +101,7 @@ ssh -L 8787:127.0.0.1:8787 NAMA@ALAMAT_VPS
 
 ## 8. Pasang di VPS Ubuntu
 
-> Bagian ini **belum pernah dicoba di VPS sungguhan**. Skripnya sudah diperiksa, tapi siapkan waktu untuk memperbaiki hal kecil. Kalau VPS itu juga menjalankan bot lain, jangan memakai terminal atau Wine prefix milik bot itu.
+> Yang sudah dicoba di VPS sungguhan baru [simulasi](#simulasi-di-terminal-bot-lain). Pemasangan Wine dan terminal baru di bawah ini **belum pernah dicoba**. Skripnya sudah diperiksa, tapi siapkan waktu untuk memperbaiki hal kecil. Kalau VPS itu juga menjalankan bot lain, jangan memakai terminal atau Wine prefix milik bot itu.
 
 MT5 adalah program Windows, jadi di Linux ia jalan di dalam Wine. Contoh ini memakai pengguna `ubuntu`, folder `/home/ubuntu/sal-trading`, dan Wine prefix sendiri di `~/.wine-sal`.
 
@@ -155,11 +155,11 @@ journalctl -u sal-trading@demo -f
 
 Layar virtual harus hidup lagi setelah VPS dinyalakan ulang. File layanan menunggu `mt5-display.service`; kalau layanan layarmu bernama lain, ganti di `sal-trading@.service`.
 
-### Profil pantau: menumpang di terminal bot lain
+### Simulasi di terminal bot lain
 
-Kalau terminal di VPS sudah dipakai bot lain, bot ini bisa ikut **membaca** harga dari terminal itu tanpa password dan tanpa mengirim apa pun. Semua sinyal dicatat, dan hasilnya dihitung setiap pagi di laporan harian. Perintah order, tutup, dan ubah SL ditolak di kode, sebelum sampai ke MT5.
+Kalau terminal di VPS sudah dipakai bot lain, juga yang login ke akun uang asli, bot ini bisa ikut **membaca** harga dari terminal itu tanpa password. Posisi dan saldonya virtual: entry, SL, jam tutup, laporan, dan semua tombol Telegram bekerja seperti biasa, tapi tidak ada order yang dikirim. Setiap transaksi virtual membayar spread asli dan slip yang sama dengan backtest. Selain itu, semua perintah order ditolak di sambungan MT5-nya.
 
-Ini satu-satunya keadaan di mana Wine prefix bot lain boleh dipakai, karena Python harus satu prefix dengan terminalnya. Isi `.env.pantau`:
+Ini satu-satunya keadaan di mana Wine prefix bot lain boleh dipakai, karena Python harus satu prefix dengan terminalnya. Isi `.env.simulasi`:
 
 ```
 TELEGRAM_TOKEN=...
@@ -171,13 +171,13 @@ MT5_PATH=C:\Program Files\MetaTrader 5 EXNESS\terminal64.exe
 Jangan isi `MT5_PASSWORD` atau `MT5_DEDICATED`. Lalu:
 
 ```bash
-SAL_WINEPREFIX=~/.wine-mt5 deploy/run.sh pantau check
-sudo cp deploy/sal-pantau.service /etc/systemd/system/
+SAL_WINEPREFIX=~/.wine-mt5 deploy/run.sh simulasi check
+sudo cp deploy/sal-simulasi.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now sal-pantau
+sudo systemctl enable --now sal-simulasi
 ```
 
-Yang **tidak** diukur profil ini: slip saat order masuk, slip SL, dan order yang ditolak. Jadi ia tidak menggantikan tahap demo.
+Saldo dan posisi virtual disimpan di `runtime/simulasi/paper.json`. Yang **tidak** diukur simulasi: slip order sungguhan, slip SL di broker, dan order yang ditolak. Jadi sebelum uang asli tetap perlu akun demo.
 
 ## 9. Pindah ke uang asli
 
@@ -214,5 +214,5 @@ Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dij
 | `token ini sedang dipakai program lain` | dua program memakai token Telegram yang sama. Buat bot baru di @BotFather |
 | Telegram `jaringan: …` terus-menerus | internet, atau antivirus yang mengganti sertifikat. Isi `SAL_CA_BUNDLE` dengan file sertifikatnya |
 | `Jam server broker lebih maju …` | jam komputer salah. Nyalakan sinkronisasi waktu di Windows |
-| Tidak ada entry seharian | tekan 🔎 Kenapa Belum Entry?. Hari tanpa entry sama sekali memang jarang, sekitar 1 dari 100 |
+| Tidak ada entry seharian | tekan 🔎 Cek Kenapa Ga Entry. Hari tanpa entry sama sekali memang jarang, sekitar 1 dari 100 |
 | Bot mati, posisi masih terbuka | `sal panic` menutup semua posisi bot langsung ke MT5. Kalau itu pun gagal, tutup dari aplikasi MT5 di HP |

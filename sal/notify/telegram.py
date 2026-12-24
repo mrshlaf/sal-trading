@@ -159,6 +159,11 @@ class Telegram:
             threading.Thread(target=self._read_loop, name="telegram-baca", daemon=True),
         ]
 
+    def show_menu(self, menu: dict[str, str]) -> None:
+        """The list Telegram shows when the owner types "/"."""
+        commands = [{"command": name, "description": text} for name, text in menu.items()]
+        self._put(("setMyCommands", None, {"commands": commands}))
+
     def start(self) -> Telegram:
         for thread in self._threads:
             thread.start()

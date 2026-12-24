@@ -198,8 +198,8 @@ class Bot:
                 self.journal.decide(signal["id"], "missed", "late")
         modes = "\n".join(f"{symbol}: {engine_modes(modes)}" for symbol, modes in self.config.symbols.items())
         note = ""
-        if self.config.watch_only:
-            note = "\n👀 Hanya memantau. Bot mencatat sinyal dan tidak bisa mengirim order ke akun ini."
+        if self.config.account == "paper":
+            note = "\n🧪 Simulasi: harga asli dari broker, posisi dan saldo virtual. Tidak ada order yang dikirim."
         elif not self.may_trade():
             note = "\n⚠️ Uang asli belum diizinkan, jadi bot hanya mencatat sinyal."
         self.messenger.send(
@@ -209,8 +209,6 @@ class Bot:
 
     def may_trade(self) -> bool:
         """Real money needs two separate decisions: armed = true in the config and the login in LIVE_CONFIRM."""
-        if self.config.watch_only:
-            return False
         if not self.config.live:
             return True
         return bool(self.config.armed and self.account and self.live_confirm == str(self.account.login))
@@ -254,11 +252,17 @@ class Bot:
             )
             t = self.journal.trade(t.id)
             log.info("Terbuka %s %s @ %s lot %s", t.tag, t.symbol, t.entry_price, t.lots)
-            self.messenger.send(self.cards.opened(t, self.journal.signal_detail(t.signal_id), self.account.equity))
+            stream = self.streams.get(t.symbol)
+            atr = stream.atr_m15.value if stream else None
+            signal = self.journal.signal(t.signal_id)
+            self.messenger.send(self.cards.opened(t, signal, self.account, atr, self.room_today()))
         if not p.stop:
             self._restore_stop(t, p, now)
         r = (p.price - t.entry_price) * t.side / abs(t.entry_price - t.stop)
-        if r > t.best_r + 0.05 or r < t.worst_r - 0.05:
+        if r >= 1 and int(r) > int(max(t.best_r, 0)):  # good news at every whole R, once
+            self.messenger.send(self.cards.milestone(t, p, r))
+            self.journal.update(t.id, best_r=r)
+        elif r > t.best_r + 0.05 or r < t.worst_r - 0.05:
             self.journal.update(t.id, best_r=max(r, t.best_r), worst_r=min(r, t.worst_r))
 
     def _restore_stop(self, t: TradeRow, p: Position, now: int) -> None:
@@ -361,13 +365,10 @@ class Bot:
     # --- account brakes
 
     def _protect(self, now: int) -> None:
-        if not self._due("account", now, ACCOUNT_EVERY) and (self.performance or self.config.watch_only):
+        if not self._due("account", now, ACCOUNT_EVERY) and self.performance:
             return
         account = self.broker.account()
         self._check_owner(account)
-        if self.config.watch_only:  # the profit and loss of this account are made by somebody else
-            self.account = account
-            return
         deposits = self._new_deposits(now)
         flow = sum(deposits.values())
         if self._halfway(account.equity, flow):
@@ -390,7 +391,7 @@ class Bot:
             self.messenger.send(
                 f"🚨 <b>Rem drawdown aktif</b> · {self.cards.label}\nAkun turun {percent(drawdown, 1)} dari puncak. "
                 "Bot berhenti buka posisi baru. Posisi yang ada tetap dijaga.\n"
-                "Cek dulu laporannya sebelum menekan ▶️ Lanjut."
+                "Cek dulu laporannya sebelum menekan 🟢 Buka Kunci."
             )
         change = self.performance.day_change(account.equity)
         if change <= -limits.daily_loss and self.journal.get("daily_loss_day") != day:
@@ -442,6 +443,20 @@ class Bot:
             paused=bool(self.journal.get("paused", False)),
             halted=bool(self.journal.get("halted", False)),
         )
+
+    def room_today(self) -> float:
+        """Money that may still be lost before the daily brake closes the door."""
+        state = self.account_state()
+        return max(0.0, self.config.limits.daily_loss + state.day_change) * state.equity
+
+    def reset_brakes(self) -> None:
+        """Measure today's loss and the drawdown from here. Only a person may ask for this."""
+        if self.performance and self.account:
+            self.performance.forgive(self.account.equity)
+            self.performance.day_value = self.performance.value(self.account.equity)
+            self.journal.set("performance", asdict(self.performance))
+        self.journal.set("halted", False)
+        self.journal.set("daily_loss_day", None)
 
     # --- signals
 

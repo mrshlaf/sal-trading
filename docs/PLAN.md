@@ -155,7 +155,7 @@ Lima prinsip yang dipegang kode:
 2. **Tidak ada jawaban bukan berarti tidak ada posisi.** Kesalahan membaca tidak pernah dianggap daftar kosong.
 3. **Order yang nasibnya tidak jelas dicari, tidak dikirim ulang.** Setiap sinyal punya label tetap, jadi tidak bisa dobel walau bot dihidupkan ulang.
 4. **Satu aturan, satu kode.** Backtest, gladi resik, dan bot asli memakai mesin sinyal yang sama.
-5. **Uang asli butuh dua kunci**: `armed = true` di `config/live.toml`, dan nomor akun di `.env.live`. Profil `pantau` tidak punya kunci sama sekali: ia hanya bisa membaca.
+5. **Uang asli butuh dua kunci**: `armed = true` di `config/live.toml`, dan nomor akun di `.env.live`. Profil `simulasi` tidak bisa mengirim order sama sekali.
 
 Setiap pagi bot mengulang hari kemarin dari data broker dan membandingkannya dengan sinyal yang ia lihat sendiri. Hasilnya muncul di laporan harian.
 
@@ -188,7 +188,7 @@ Pindah tahap hanya kalau semua syaratnya terpenuhi. **Untung bukan syarat**, kar
 |---|---|---|
 | **0. Bangun** ✅ | repo, mesin, bot, tes, gladi resik | mesin bot sama persis dengan mesin pembanding di 19.566 trade, bot sama dengan backtest di gladi resik |
 | **1. Sambungkan** | Telegram, MT5 demo, `sal check`, `sal census` | `sal check` tanpa GAGAL, bot hidup 48 jam tanpa error yang belum dijelaskan |
-| **2. Demo** | semua mesin, BTC dan ETH | lihat daftar di bawah |
+| **2. Demo** | simulasi dengan harga akun asli boleh dimulai lebih dulu, tapi syaratnya dihitung dari akun demo. Semua mesin, BTC dan ETH | lihat daftar di bawah |
 | **3. Uang asli kecil** | A dan B di BTC, 1.200–1.800 USC, 0,35% | minimal 3 bulan, syarat tahap 2 tetap terpenuhi, hasil di atas garis 1% di [bagian 10](#10-kapan-harus-berhenti) |
 | **4. Tambah modal** | risiko tetap 0,35%, modal paling banyak dua kali lipat per 3 bulan | hasil di atas garis 5% |
 
@@ -205,7 +205,7 @@ Mesin C boleh naik ke uang asli kalau hasil hitungannya positif selama 6 bulan s
 
 ## 10. Kapan harus berhenti
 
-Sial dan rusak terlihat mirip, jadi batasnya ditentukan sekarang, sebelum emosi ikut campur. Angka ini untuk A dan B di BTC, dari 20.000 periode acak. Bot memeriksanya sendiri dan melaporkannya di rekap mingguan dan di 📈 Kinerja:
+Sial dan rusak terlihat mirip, jadi batasnya ditentukan sekarang, sebelum emosi ikut campur. Angka ini untuk A dan B di BTC, dari 20.000 periode acak. Bot memeriksanya sendiri dan melaporkannya di rekap mingguan dan di 🏆 Kinerja:
 
 | Lama | Trade | Biasanya | Garis 5%: periksa | Garis 1%: berhenti |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ Sial dan rusak terlihat mirip, jadi batasnya ditentukan sekarang, sebelum emosi 
 
 - **Di bawah garis 5%:** periksa slip, spread, sinyal yang terlewat, dan log. Trading boleh jalan terus.
 - **Di bawah garis 1%:** jeda bot. Hasil seperti itu hampir tidak mungkin cuma sial. Cari penyebabnya, dan mulai lagi dari demo.
-- **Drawdown 15%:** bot berhenti sendiri. Baca laporannya dulu sebelum menekan Lanjut. Dengan setengah keunggulan, rem ini tersentuh di sekitar separuh tahun, jadi menyentuhnya bukan tanda kiamat.
+- **Drawdown 15%:** bot berhenti sendiri. Baca laporannya dulu sebelum menekan Buka Kunci. Dengan setengah keunggulan, rem ini tersentuh di sekitar separuh tahun, jadi menyentuhnya bukan tanda kiamat.
 
 Alarm ini bisa salah. Kalau keunggulan tinggal separuh tapi masih ada, garis 1% tersentuh di sekitar 3 dari 100 periode 8 minggu. Kalau keunggulan sudah habis, 9 dari 100 dalam 8 minggu dan 42 dari 100 dalam setahun. Jadi garis ini menangkap kerusakan besar dengan cepat, dan keunggulan yang pelan-pelan habis dengan lambat.
 
@@ -238,12 +238,13 @@ Tidak ada satu baris pun kode atau aturan trading dari bot lama. Yang dibawa han
 
 | Dulu | Sekarang |
 |---|---|
-| Status akun, posisi aktif, tombol tutup | 📊 Status, 📌 Posisi |
-| Rekap, laporan harian, daily profit | laporan otomatis 06.00 WIB, 💰 Profit Harian, 🧾 Laporan Terakhir, 📈 Kinerja |
-| Cek kenapa tidak entry | 🔎 Kenapa Belum Entry? dengan harga yang ditunggu tiap mesin |
-| Audit CSV | 📁 Kirim CSV |
-| Log error dan bersihkan log | 🧯 Log Error dengan tombol bersihkan (diarsipkan, tidak dihapus) |
-| Kunci darurat, buka kunci, reset risk | ⏸ Jeda, ▶️ Lanjut, ⛔ Tutup Semua, dengan konfirmasi |
+| Status akun, posisi aktif, tombol tutup | 📊 Status Akun, 📋 Posisi Aktif, 🧠 Cek Posisi (tanpa AI) |
+| Rekap, laporan harian, daily profit | laporan otomatis 06.00 WIB, 💰 Rekap Hari Ini, 💵 Daily Profit, 📑 Laporan Hari Ini, 🏆 Kinerja |
+| Cek kenapa tidak entry | 🔎 Cek Kenapa Ga Entry dan 🔍 Scan Pasar, dengan harga yang ditunggu tiap mesin |
+| Matriks multi-TF | 🎯 Matriks Multi-TF, hanya untuk dibaca, tidak ikut menentukan entry |
+| Audit CSV | 📈 Audit CSV |
+| Log error dan bersihkan log | ⚠️ Log Error, 🧹 Bersihkan Log (diarsipkan, tidak dihapus) |
+| Kunci darurat, buka kunci, reset risk | 🛑 Kunci Darurat, 🟢 Buka Kunci, 🔄 Reset Risk, dengan konfirmasi |
 | Dashboard | halaman pantau, hanya bisa dibuka dari komputer itu sendiri |
 
 Yang sengaja **tidak** dibuat:

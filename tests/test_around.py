@@ -65,16 +65,14 @@ def test_armed_must_be_a_real_true(tmp_path):
     assert not parse_config("x", {**MINIMAL, "armed": "yes"}, tmp_path).armed
 
 
-def test_the_watching_profile_cannot_trade(tmp_path):
-    watch = load_config("pantau")
-    assert watch.watch_only and watch.live and not watch.armed
-    assert {mode for engines in watch.symbols.values() for mode in engines.values()} == {"shadow"}
-    with pytest.raises(ConfigError, match="bersamaan"):
-        parse_config("x", {**MINIMAL, "watch_only": True, "armed": True}, tmp_path)
-    with pytest.raises(ConfigError, match="true atau false"):
-        parse_config("x", {**MINIMAL, "watch_only": "yes"}, tmp_path)
+def test_the_paper_profile_cannot_reach_the_broker(tmp_path):
+    paper = load_config("simulasi")
+    assert (paper.account, paper.label, paper.live, paper.armed) == ("paper", "SIMULASI", False, False)
+    assert paper.limits == load_config("demo").limits
     with pytest.raises(ConfigError, match="MT5_DEDICATED"):
-        cli.make_broker(watch, {"MT5_DEDICATED": "1"})
+        cli.make_broker(paper, {"MT5_DEDICATED": "1"})
+    with pytest.raises(ConfigError, match="paper_balance"):
+        parse_config("x", {**MINIMAL, "account": "paper", "paper_balance": 0}, tmp_path)
 
 
 def test_clock_minutes():
@@ -202,16 +200,25 @@ def ask(traded, text):
 @pytest.mark.parametrize(
     ("command", "words"),
     [
-        ("status", ["DEMO", "Saldo", "Drawdown", "risiko terbuka"]),
+        ("status", ["DEMO", "Saldo", "Drawdown", "Sisa Kuota", "risiko terbuka"]),
         ("posisi", ["SL", "tutup"]),
         ("profit", ["Profit 7 hari", "Total"]),
         ("laporan", ["Laporan Rabu 4 Nov"]),
         ("kinerja", ["Minggu ini", "Bulan ini"]),
-        ("sinyal", ["Kenapa belum entry", "sedang punya posisi", "Sinyal hari ini"]),
+        ("sinyal", ["KENAPA BELUM ENTRY", "sedang punya posisi", "Sinyal hari ini"]),
         ("log", ["Tidak ada error"]),
         ("bersihkan", ["sudah kosong"]),
-        ("bantuan", ["/status", "/tutup"]),
+        ("bantuan", ["/status", "/stop"]),
         ("ngawur", ["tidak ada"]),
+        ("/scan", ["SCAN PASAR", "BTCUSD", "Spread", "SNR tembus", "B Tembus SNR"]),
+        ("/matrix", ["MATRIKS MULTI-TF", "M15", "H1", "H4", "kekuatan"]),
+        ("/recap", ["REKAP KINERJA HARI INI", "Profit Factor", "Floating", "Sisa Kuota"]),
+        ("/review", ["CEK POSISI", "Floating", "Jarak SL", "Tren H1"]),
+        ("/report", ["Laporan hari ini", "Sinyal"]),
+        ("/check", ["KENAPA BELUM ENTRY"]),
+        ("/positions", ["SL", "tutup"]),
+        ("/daily_profit", ["Profit 7 hari"]),
+        ("/error", ["Tidak ada error"]),
         ("ya 123", ["kedaluwarsa"]),
         ("tutup 9999", ["sudah tidak terbuka"]),
     ],
@@ -245,6 +252,17 @@ def test_pause_and_resume(traded):
     assert "dijeda" in ask(traded, "status")
     ask(traded, "lanjut")
     assert not bot.account_state().paused
+
+
+def test_reset_needs_confirmation(traded):
+    bot, _, inbox = traded
+    bot.performance.day_value *= 1.02
+    bot.performance.peak *= 1.05
+    assert bot.account_state().day_change < -0.01
+    assert "Reset penuh?" in ask(traded, "/reset")
+    assert bot.account_state().day_change < -0.01
+    assert "direset" in ask(traded, inbox.buttons[-1][0][0][1])
+    assert bot.account_state().day_change == bot.account_state().drawdown == 0
 
 
 def test_close_needs_confirmation_and_works_once(traded):

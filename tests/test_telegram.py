@@ -94,7 +94,7 @@ def test_message_with_keyboard_and_with_buttons(server, telegram):
     wait_for(lambda: len(server.sent()) == 2)
     first, second = server.sent()
     assert (first["chat_id"], first["parse_mode"], first["text"]) == (OWNER, "HTML", "<b>halo</b>")
-    assert first["reply_markup"]["keyboard"][0][0] == {"text": "📊 Status"}
+    assert first["reply_markup"]["keyboard"][0][0] == {"text": "📊 Status Akun"}
     assert second["reply_markup"] == {"inline_keyboard": [[{"text": "Ya", "callback_data": "/ya 1"}]]}
 
 
@@ -104,7 +104,7 @@ def test_only_the_owner_is_obeyed(server, telegram, caplog):
         message(1, "/tutup", sender=666),
         message(2, "/tutup", sender=OWNER, chat=-100, kind="group"),
         message(3, "/status"),
-        message(4, "💰 Profit Harian"),
+        message(4, "💵 Daily Profit"),
         {
             "update_id": 5,
             "callback_query": {
@@ -117,7 +117,7 @@ def test_only_the_owner_is_obeyed(server, telegram, caplog):
     ]
     found = []
     wait_for(lambda: found.extend(telegram.take()) or len(found) == 3)
-    assert found == [Command("status"), Command("profit"), Command("tutup", "7")]
+    assert found == [Command("status"), Command("daily_profit"), Command("tutup", "7")]
     assert server.sent("answerCallbackQuery") == [{"callback_query_id": "x"}]
 
 
@@ -189,7 +189,7 @@ def test_a_broken_address_does_not_show_the_token():
         ("/status", Command("status")),
         ("/Status@sal_bot", Command("status")),
         ("/tutup 12", Command("tutup", "12")),
-        ("⛔ Tutup Semua", Command("tutup")),
+        ("🛑 Kunci Darurat", Command("stop")),
         ("halo", Command("bantuan")),
         ("  ", None),
     ],

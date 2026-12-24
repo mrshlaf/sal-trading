@@ -5,7 +5,7 @@
 Bot trading MetaTrader 5 yang ditulis dari nol. Strateginya: **tembus SNR** digabung **momentum sesi New York** di Bitcoin.
 Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun demo dulu sebelum boleh memakai uang asli.
 
-**Status 24 Desember 2026:** kode dan tes selesai, dan Telegram sudah diuji dengan bot sungguhan. Belum pernah tersambung ke terminal MT5 asli. Profil uang asli masih terkunci.
+**Status 24 Desember 2026:** kode dan tes selesai. Bot berjalan di VPS dalam **simulasi**: harga asli dari akun Exness, posisi dan saldo virtual. Belum pernah mengirim order sungguhan, dan profil uang asli masih terkunci.
 
 | Mesin | Kapan entry | Profil demo | Profil uang asli |
 |---|---|---|---|
@@ -30,16 +30,20 @@ Panduan lengkap, termasuk cara membuat akun demo dan memasang di VPS, ada di [do
 
 | Di Telegram | Di terminal | Gunanya |
 |---|---|---|
-| 📊 Status | `sal status` | saldo, hasil hari ini, drawdown, keadaan bot |
-| 📌 Posisi | | posisi terbuka, dengan tombol tutup |
-| 💰 Profit Harian | `sal report` | hasil 7 hari terakhir |
-| 🧾 Laporan Terakhir | `sal report --day 2026-12-23` | laporan satu hari trading |
-| 📈 Kinerja | `sal report --week`, `--month` | minggu ini dan bulan ini |
-| 🔎 Kenapa Belum Entry? | | apa yang sedang ditunggu tiap mesin |
-| 🧯 Log Error | | error terakhir, dengan tombol bersihkan |
-| 📁 Kirim CSV | `sal export` | semua catatan untuk Excel |
-| ⏸ Jeda, ▶️ Lanjut | `sal pause`, `sal resume` | berhenti atau mulai lagi buka posisi |
-| ⛔ Tutup Semua | `sal close`, `sal panic` | tutup posisi. `panic` tetap jalan walau bot mati |
+| 📊 Status Akun | `sal status` | saldo, sisa kuota rugi, drawdown, keadaan bot |
+| 🔍 Scan Pasar | | harga, spread, SNR terdekat, dan yang ditunggu tiap mesin |
+| 📋 Posisi Aktif, 🧠 Cek Posisi | | posisi terbuka dengan tombol tutup, dan rinciannya |
+| 🎯 Matriks Multi-TF | | arah tren M15, H1, H4. Untuk dibaca saja |
+| 💰 Rekap Hari Ini | | win rate, profit factor, sisa kuota |
+| 💵 Daily Profit | `sal report` | hasil 7 hari terakhir |
+| 📑 Laporan Hari Ini | `sal report --day 2026-12-23` | laporan satu hari trading, dengan CSV |
+| 🏆 Kinerja | `sal report --week`, `--month` | minggu ini dan bulan ini |
+| 🔎 Cek Kenapa Ga Entry | | apa yang sedang ditunggu, dan nasib sinyal hari ini |
+| 📈 Audit CSV | `sal export` | semua catatan untuk Excel |
+| ⚠️ Log Error, 🧹 Bersihkan Log | | error terakhir, dan arsipkan |
+| 🛑 Kunci Darurat | `sal close`, `sal panic` | tutup posisi dan kunci entry. `panic` tetap jalan walau bot mati |
+| 🟢 Buka Kunci, 🔄 Reset Risk | `sal resume` | buka entry lagi, atau hitung ulang rem risiko dari nol |
+| `/jeda` | `sal pause` | kunci entry saja, posisi tetap dijaga |
 
 Tanpa diminta, bot mengirim laporan harian jam 06.00 WIB, rekap mingguan dan bulanan, kabar setiap posisi dibuka dan ditutup, dan peringatan kalau ada yang rusak atau hasilnya sudah di luar batas wajar.
 
@@ -48,9 +52,9 @@ Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` (hala
 ## Isi repo
 
 ```
-config/        pengaturan profil demo, live, dan pantau (hanya membaca)
+config/        pengaturan profil simulasi, demo, dan live
 sal/core/      aturan strategi, ukuran lot, rem akun (tanpa ketergantungan apa pun)
-sal/broker/    sambungan MT5, dan broker tiruan untuk tes
+sal/broker/    sambungan MT5, simulasi, dan broker tiruan untuk tes
 sal/runtime/   bot, jurnal, log, perintah
 sal/notify/    Telegram dan semua kalimat bot
 sal/backtest/  uji aturan pada data lama

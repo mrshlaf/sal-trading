@@ -59,7 +59,7 @@ def test_every_trade_risked_the_planned_share(played):
 def test_every_trade_is_announced_twice(played):
     bot, _, inbox = played
     count = len(bot.journal.closed())
-    assert len(inbox.containing("Ditutup otomatis")) == len(inbox.containing("Tutup karena")) == count
+    assert len(inbox.containing("OPEN POSITION")) == len(inbox.containing("TRANSAKSI SELESAI")) == count
 
 
 def test_daily_exam_finds_no_difference(played):

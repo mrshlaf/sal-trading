@@ -7,8 +7,12 @@ import secrets
 from typing import TYPE_CHECKING
 
 from sal import reports
+from sal.broker.base import BrokerError
 from sal.core import clock
-from sal.notify.cards import HELP, REASONS, day_text
+from sal.core.bars import merge
+from sal.core.engines import HISTORY_BARS
+from sal.core.indicators import Atr, Ema
+from sal.notify.cards import HELP, REASONS, day_text, frame
 from sal.runtime.logs import archive_errors, last_errors
 
 if TYPE_CHECKING:
@@ -17,6 +21,11 @@ if TYPE_CHECKING:
 log = logging.getLogger("sal.perintah")
 
 CONFIRM_SECONDS = 120
+SAME_AS = {  # the names of the old bot
+    **{"check": "sinyal", "positions": "posisi", "daily_profit": "profit", "audit": "csv", "error": "log"},
+    **{"clear_error": "bersihkan", "stop": "tutup", "resume": "lanjut", "cek_ai": "review"},
+}
+FRAMES = {"M15": clock.QUARTER, "H1": clock.HOUR, "H4": 4 * clock.HOUR}
 
 
 class Commands:
@@ -41,10 +50,19 @@ class Commands:
             "tutup": self.close,
             "ya": self.confirm,
             "batal": self.cancel,
+            "scan": self.scan,
+            "matrix": self.matrix,
+            "recap": self.recap,
+            "report": self.report_today,
+            "review": self.review,
+            "reset": self.reset,
         }
+        for name, same in SAME_AS.items():
+            self._actions[name] = self._actions[same]
 
     def handle(self, name: str, argument: str, now: int, trusted: bool = False) -> None:
         """`trusted` commands come from the terminal of this computer and skip the confirmation."""
+        name = SAME_AS.get(name, name)
         action = self._actions.get(name)
         if action is None:
             self._say("Perintah itu tidak ada.\n\n" + HELP)
@@ -71,8 +89,6 @@ class Commands:
             return "rem drawdown aktif, tidak buka posisi baru"
         if journal.get("paused"):
             return "dijeda, tidak buka posisi baru"
-        if bot.config.watch_only:
-            return "hanya memantau, tidak bisa mengirim order"
         if not bot.may_trade():
             return "hanya mencatat sinyal, uang asli belum diizinkan"
         return "jalan"
@@ -97,10 +113,60 @@ class Commands:
     def positions(self, _: str, now: int) -> None:
         trades = self.bot.journal.active()
         if not trades:
-            self._say("📌 Tidak ada posisi terbuka.")
+            self._say("📋 Tidak ada posisi terbuka.")
             return
         text = "\n\n".join(self.bot.cards.position(t, self.bot.positions.get(t.ticket)) for t in trades)
-        self._say(text, [[(f"Tutup {t.symbol} {t.engine}", f"/tutup {t.id}")] for t in trades])
+        self._say(text, [[(f"❌ Tutup {t.symbol} {t.engine}", f"/tutup {t.id}")] for t in trades])
+
+    def review(self, _: str, now: int) -> None:
+        bot = self.bot
+        pairs = [(t, bot.positions.get(t.ticket)) for t in bot.journal.active()]
+        views = {symbol: stream.outlook(now) for symbol, stream in bot.streams.items() if stream.last_bar}
+        blocks = [bot.cards.review(t, p, views.get(t.symbol), now).split("\n") for t, p in pairs if p and t.entry_price]
+        self._say(frame("🧠 <b>CEK POSISI</b>", *blocks) if blocks else "🧠 Tidak ada posisi yang bisa diperiksa.")
+
+    def scan(self, _: str, now: int) -> None:
+        bot = self.bot
+        held = {(t.symbol, t.engine) for t in bot.journal.active()}
+        blocks = []
+        for symbol, modes in bot.config.symbols.items():
+            stream = bot.streams.get(symbol)
+            if stream is None or stream.last_bar is None:
+                blocks.append([f"<b>{symbol}</b>: data harga belum siap"])
+                continue
+            try:
+                quote = bot.broker.quote(symbol)
+            except BrokerError:
+                quote = None
+            view = stream.outlook(now)
+            waits = [bot.cards.waiting_for(e, view, now, (symbol, e) in held) for e, m in modes.items() if m != "off"]
+            blocks.append(bot.cards.scan(symbol, view, quote, waits))
+        self._say(frame("🔍 <b>SCAN PASAR</b> · tanpa membuka order", *blocks))
+
+    def matrix(self, _: str, now: int) -> None:
+        rows = {}
+        for symbol in self.bot.config.symbols:
+            try:
+                bars = self.bot.broker.bars(symbol, HISTORY_BARS)
+            except BrokerError:
+                bars = []
+            rows[symbol] = [(name, *_trend(merge(bars, seconds))) for name, seconds in FRAMES.items()] if bars else None
+        self._say(self.bot.cards.matrix(rows))
+
+    def recap(self, _: str, now: int) -> None:
+        bot, today = self.bot, clock.trading_day(now)
+        start = clock.trading_day_start(today)
+        opened = sum(t.status in ("open", "closed") for t in bot.journal.created(start, now + 1))
+        floating = sum(p.profit for p in bot.positions.values())
+        period = reports.summarize(bot.journal, today, today)
+        self._say(bot.cards.recap(period, opened, floating, bot.room_today(), bot.config.limits))
+
+    def report_today(self, _: str, now: int) -> None:
+        today = clock.trading_day(now)
+        self._say(
+            self.bot.cards.report(reports.summarize(self.bot.journal, today, today), "Laporan hari ini, belum selesai")
+        )
+        self.csv("", now)
 
     def profit(self, _: str, now: int) -> None:
         today = clock.trading_day(now)
@@ -123,7 +189,7 @@ class Commands:
 
     def why_no_entry(self, _: str, now: int) -> None:
         bot, cards = self.bot, self.bot.cards
-        lines = ["🔎 <b>Kenapa belum entry?</b>", f"Bot: {self.state_text()}"]
+        lines = ["🔎 <b>KENAPA BELUM ENTRY?</b>", f"Bot: {self.state_text()}"]
         state = bot.account_state()
         if state.day_change <= -bot.config.limits.daily_loss:
             lines.append(REASONS["daily-loss"].capitalize())
@@ -160,7 +226,7 @@ class Commands:
 
     def pause(self, _: str, now: int) -> None:
         self.bot.journal.set("paused", True)
-        self._say("⏸ Bot dijeda. Tidak ada posisi baru, posisi yang ada tetap dijaga.")
+        self._say("⏸ Bot dijeda. Tidak ada posisi baru, posisi yang ada tetap dijaga. Mulai lagi: 🟢 Buka Kunci.")
 
     def resume(self, argument: str, now: int) -> None:
         if self.bot.journal.get("halted"):
@@ -169,6 +235,11 @@ class Commands:
             )
         else:
             self._execute("lanjut", argument, now)
+
+    def reset(self, argument: str, now: int) -> None:
+        self._ask(
+            "reset", "", "Reset penuh? Rugi hari ini dan drawdown dihitung ulang dari nol, dan entry dibuka.", now
+        )
 
     def close(self, argument: str, now: int) -> None:
         trades = self.bot.journal.active()
@@ -205,13 +276,28 @@ class Commands:
                 bot.performance.forgive(bot.account.equity)
                 bot.journal.set("halted", False)
             bot.journal.set("paused", False)
-            self._say("▶️ Bot lanjut mencari entry.")
+            self._say("🟢 Kunci dibuka. Bot lanjut mencari entry.")
+        elif action == "reset":
+            bot.reset_brakes()
+            bot.journal.set("paused", False)
+            self._say("🔄 Rem risiko direset. Bot lanjut mencari entry.")
         elif action == "tutup":
             active = [t.id for t in bot.journal.active()]
             if argument.isdigit():
                 bot.request_close([i for i in active if i == int(argument)])
-                self._say("⛔ Posisi sedang ditutup.")
+                self._say("🛑 Posisi sedang ditutup.")
             else:
                 bot.journal.set("paused", True)
                 bot.request_close(active)
-                self._say(f"⛔ {len(active)} posisi sedang ditutup. Bot dijeda.")
+                self._say(f"🛑 {len(active)} posisi sedang ditutup. Entry dikunci sampai kamu menekan 🟢 Buka Kunci.")
+
+
+def _trend(bars) -> tuple[int, float]:
+    """Direction of EMA20 against EMA50, and the distance between them in ATR."""
+    fast, slow, atr = Ema(20), Ema(50), Atr()
+    for bar in bars:
+        fast.update(bar.close)
+        slow.update(bar.close)
+        atr.update(bar)
+    gap = fast.value - slow.value
+    return (gap > 0) - (gap < 0), abs(gap) / atr.value if atr.value else 0.0

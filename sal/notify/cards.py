@@ -6,7 +6,7 @@ import html
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sal.broker.base import Account, Position
+from sal.broker.base import Account, Position, Quote
 from sal.core import clock
 from sal.core.engines import ENGINE_NAMES, ENGINES, Outlook, entry_problem
 from sal.core.risk import Limits
@@ -50,38 +50,54 @@ EXITS = {
 }
 
 KEYBOARD = [
-    ["📊 Status", "📌 Posisi"],
-    ["💰 Profit Harian", "🧾 Laporan Terakhir"],
-    ["🔎 Kenapa Belum Entry?", "📈 Kinerja"],
-    ["🧯 Log Error", "📁 Kirim CSV"],
-    ["⏸ Jeda", "▶️ Lanjut", "⛔ Tutup Semua"],
+    ["📊 Status Akun", "🔍 Scan Pasar"],
+    ["📋 Posisi Aktif", "🎯 Matriks Multi-TF"],
+    ["💰 Rekap Hari Ini", "📈 Audit CSV"],
+    ["🔄 Reset Risk", "⚠️ Log Error"],
+    ["🟢 Buka Kunci", "🛑 Kunci Darurat"],
+    ["🔎 Cek Kenapa Ga Entry", "🧹 Bersihkan Log"],
+    ["🧠 Cek Posisi", "💵 Daily Profit"],
+    ["📑 Laporan Hari Ini", "🏆 Kinerja"],
 ]
 LABELS = {
-    "📊 Status": "status",
-    "📌 Posisi": "posisi",
-    "💰 Profit Harian": "profit",
-    "🧾 Laporan Terakhir": "laporan",
-    "🔎 Kenapa Belum Entry?": "sinyal",
-    "📈 Kinerja": "kinerja",
-    "🧯 Log Error": "log",
-    "📁 Kirim CSV": "csv",
-    "⏸ Jeda": "jeda",
-    "▶️ Lanjut": "lanjut",
-    "⛔ Tutup Semua": "tutup",
+    "📊 Status Akun": "status",
+    "🔍 Scan Pasar": "scan",
+    "📋 Posisi Aktif": "positions",
+    "🎯 Matriks Multi-TF": "matrix",
+    "💰 Rekap Hari Ini": "recap",
+    "📈 Audit CSV": "audit",
+    "🔄 Reset Risk": "reset",
+    "⚠️ Log Error": "error",
+    "🟢 Buka Kunci": "resume",
+    "🛑 Kunci Darurat": "stop",
+    "🔎 Cek Kenapa Ga Entry": "check",
+    "🧹 Bersihkan Log": "clear_error",
+    "🧠 Cek Posisi": "review",
+    "💵 Daily Profit": "daily_profit",
+    "📑 Laporan Hari Ini": "report",
+    "🏆 Kinerja": "kinerja",
 }
-HELP = """🤖 <b>Perintah</b>
-/status saldo, drawdown, keadaan bot
-/posisi posisi terbuka, dengan tombol tutup
-/profit profit 7 hari terakhir
-/laporan laporan hari trading terakhir
-/kinerja minggu ini dan bulan ini
-/sinyal kenapa belum entry
-/log error terakhir
-/bersihkan arsipkan log error
-/csv kirim semua catatan untuk Excel
-/jeda berhenti buka posisi baru
-/lanjut mulai lagi
-/tutup tutup semua posisi dan jeda"""
+MENU = {  # also shown by Telegram when the owner types "/"
+    "status": "Cek saldo, ekuitas, dan sisa kuota risiko",
+    "check": "Kenapa belum entry, dan harga yang ditunggu",
+    "scan": "Pindai pasar sekarang (tanpa membuka order)",
+    "matrix": "Arah tren M15, H1, dan H4",
+    "recap": "Rekap dan profit factor hari ini",
+    "positions": "Posisi terbuka dan tombol tutup",
+    "review": "Periksa posisi terbuka satu per satu",
+    "daily_profit": "Profit 7 hari terakhir",
+    "report": "Laporan hari ini + file CSV",
+    "kinerja": "Minggu ini dan bulan ini",
+    "audit": "Unduh semua catatan (CSV)",
+    "error": "Cek log error",
+    "clear_error": "Bersihkan log error (diarsipkan)",
+    "stop": "Kunci darurat: tutup semua posisi + kunci entry",
+    "jeda": "Kunci entry saja, posisi tetap dijaga",
+    "resume": "Buka kunci, rugi harian tetap dihitung",
+    "reset": "Reset penuh rem risiko, dengan konfirmasi",
+}
+HELP = "📖 <b>PANDUAN PERINTAH SAL-TRADING</b>\n\n" + "\n".join(f"/{name}: {text}" for name, text in MENU.items())
+LINE = "━" * 20
 
 
 # --- numbers and dates
@@ -133,13 +149,35 @@ def side_name(side: int) -> str:
     return "beli" if side > 0 else "jual"
 
 
+def frame(title: str, *blocks: Iterable[str]) -> str:
+    """A title and blocks of lines, separated by rules."""
+    body = [line for block in blocks if block for line in (LINE, *block)]
+    return "\n".join([LINE, title, *body, LINE])
+
+
+def row(name: str, value: str, extra: str = "", width: int = 11) -> str:
+    return f"• <b>{name}</b>{' ' * (width - len(name))}: <code>{value}</code>{f' {extra}' if extra else ''}"
+
+
+def way(side: int) -> str:
+    return "🔵 <b>BUY/LONG</b>" if side > 0 else "🟡 <b>SELL/SHORT</b>"
+
+
+def trend_name(trend: int) -> str:
+    return {1: "BULLISH", -1: "BEARISH"}.get(trend, "NETRAL")
+
+
+def trend_tag(trend: int) -> str:
+    return {1: "🟢 BULL", -1: "🔴 BEAR"}.get(trend, "⚪ N/A")
+
+
 def reasons(counts: dict[str, int]) -> str:
     return ", ".join(f"{REASONS.get(name, name)} {count}" for name, count in counts.items())
 
 
 @dataclass(frozen=True)
 class Cards:
-    label: str  # DEMO or LIVE
+    label: str  # DEMO, SIMULASI or LIVE
     currency: str = "USC"
     idr_rate: float = 165.0
     digits: int = 2
@@ -156,17 +194,39 @@ class Cards:
 
     # --- trades
 
-    def opened(self, t: TradeRow, detail: dict, equity: float) -> str:
-        icon = "🟢" if t.side > 0 else "🔴"
-        return "\n".join(
+    def opened(self, t: TradeRow, signal: dict | None, account: Account, atr: float | None, room: float) -> str:
+        """`room` is what may still be lost today."""
+        width = abs(t.entry_price - t.stop)
+        why = [f"📡 <b>ANALISA SINYAL</b> · {self.label}", row("Mesin", f"{t.engine} {ENGINE_NAMES[t.engine]}")]
+        if signal:
+            why.append(row("Tren H1", trend_name(signal["trend"])))
+        if atr:
+            why.append(row("SL ATR", num(width / atr, 1)))
+        why.append(f"• <b>Alasan</b>     : {self.why(t.trigger, t.side, signal['detail'] if signal else {})}")
+        deal = [
+            row("Pair", t.symbol),
+            f"• <b>Side</b>       : {way(t.side)}",
+            row("Qty", f"{num(t.lots)} Lot"),
+            row("Entry", self.price(t.entry_price)),
+            row("SL", self.price(t.stop), f"(~{self.money(t.risk)} / {self.rupiah(t.risk)})"),
+            row("TP", "tanpa TP", f"(ditutup otomatis {when(t.flat_at)} WIB)"),
+            row("Risk", percent(t.risk / account.equity) if account.equity > 0 else "-"),
+            row("Ticket", f"#{t.ticket}"),
+            row("Saldo", self.money(account.balance)),
+            row("Sisa Kuota", self.money(room), "rugi hari ini"),
+        ]
+        return "\n".join([LINE, *why, LINE, "🚀 <b>OPEN POSITION</b>", LINE, *deal, LINE])
+
+    def milestone(self, t: TradeRow, p: Position, r: float) -> str:
+        return frame(
+            "📈 <b>POSISI BERJALAN</b>",
             [
-                f"{icon} <b>{side_name(t.side).upper()} {t.symbol}</b> · {t.engine} {ENGINE_NAMES[t.engine]}",
-                f"Masuk {self.price(t.entry_price)} · SL {self.price(t.stop)}"
-                f" ({percent(abs(t.entry_price - t.stop) / t.entry_price)})",
-                f"Lot {num(t.lots)} · risiko {self.money(t.risk)} ({percent(t.risk / equity)}) ≈ {self.rupiah(t.risk)}",
-                self.why(t.trigger, t.side, detail),
-                f"Ditutup otomatis {when(t.flat_at)} WIB kalau SL tidak kena",
-            ]
+                row("Simbol", t.symbol, f"({'BUY' if t.side > 0 else 'SELL'}) {t.engine} {ENGINE_NAMES[t.engine]}"),
+                row("Profit Live", f"{signed(r)}R", f"≈ {self.money(p.profit, sign=True)} / {self.rupiah(p.profit)}"),
+                row("Harga", f"{self.price(t.entry_price)} → {self.price(p.price)}"),
+                row("SL", self.price(p.stop or t.stop), "tetap di tempat"),
+                row("Tutup", f"{when(t.flat_at)} WIB"),
+            ],
         )
 
     def why(self, trigger: str, side: int, detail: dict) -> str:
@@ -185,17 +245,41 @@ class Cards:
         return "Posisi ini ditemukan di broker, bukan dari jurnal bot"
 
     def closed(self, t: TradeRow, today: Tally) -> str:
-        icon = "✅" if t.profit > 0 else "❌"
+        won, best, worst = t.profit > 0, max(t.best_r, t.r), min(t.worst_r, t.r)
+        title = {"stop": "STOP LOSS KENA", "time": "JAM TUTUP SESI", "command": "DITUTUP LEWAT PERINTAH"}.get(
+            t.exit_reason, "DITUTUP"
+        )
         lines = [
-            f"{icon} <b>{t.symbol} {signed(t.r)}R</b> · {t.engine} {ENGINE_NAMES[t.engine]}",
-            f"{self.money(t.profit, sign=True)} ≈ {self.rupiah(t.profit)}",
-            f"{side_name(t.side).capitalize()} {self.price(t.entry_price)} → {self.price(t.exit_price)}"
-            f" · {duration(t.exit_time - t.entry_time)}",
-            f"Tutup karena {EXITS.get(t.exit_reason, t.exit_reason)}",
-            f"Terbaik {signed(max(t.best_r, t.r), 1)}R, terburuk {signed(min(t.worst_r, t.r), 1)}R",
-            f"Hari ini {self.tally(today)}",
+            row("Simbol", t.symbol, f"({'BUY' if t.side > 0 else 'SELL'})", 14),
+            row("Mesin", f"{t.engine} {ENGINE_NAMES[t.engine]}", width=14),
+            row("Volume", f"{num(t.lots)} Lot", width=14),
+            f"• <b>Hasil Akhir</b>   : {'🟢 PROFIT' if won else '🔴 RUGI'} "
+            f"(<code>{self.money(t.profit, sign=True)}</code> / {self.rupiah(t.profit)})",
+            row("Capaian R", f"{signed(t.r)}R", width=14),
+            row("Puncak (MFE)", f"{signed(best)}R", width=14),
+            row("Terburuk (MAE)", f"{signed(worst)}R", width=14),
         ]
-        return "\n".join(lines)
+        if won and best > 0:
+            lines.append(row("Efisiensi Exit", percent(t.r / best, 0), f"(sisa {signed(best - t.r)}R di meja)", 14))
+        elif not won:
+            lines.append(f"• <b>Diagnosa</b>      : {self.diagnosis(t.exit_time - t.entry_time, best)}")
+        lines += [
+            row("Durasi", duration(t.exit_time - t.entry_time), width=14),
+            row("Harga Masuk", self.price(t.entry_price), width=14),
+            row("Harga Keluar", self.price(t.exit_price), width=14),
+            row("Tiket", f"#{t.ticket}", width=14),
+            f"• <b>Keterangan</b>    : Tutup karena {EXITS.get(t.exit_reason, t.exit_reason)}",
+        ]
+        icon = "🎯" if won else "🛑"
+        heading = f"{icon} <b>TRANSAKSI SELESAI: {title}</b> · {self.label}"
+        return frame(heading, lines, [f"📅 Hari ini: {self.tally(today)}"])
+
+    def diagnosis(self, held: int, best: float) -> str:
+        if best >= 0.3:
+            return f"sempat untung {signed(best)}R lalu berbalik"
+        if held < 10 * clock.MINUTE:
+            return "SL kena kurang dari 10 menit setelah masuk"
+        return "tidak pernah untung berarti, arahnya salah"
 
     def tally(self, x: Tally) -> str:
         if not x.trades:
@@ -216,18 +300,20 @@ class Cards:
         today: Tally,
         now: int,
     ) -> str:
-        lines = [f"📊 <b>Status</b> · {self.label}", f"Bot: {state}"]
+        rows = [f"• <b>Bot</b>        : {state}"]
         if account:
-            lines += [
-                f"Saldo {self.money(account.balance)} · ekuitas {self.money(account.equity)}"
-                f" ≈ {self.rupiah(account.equity)}",
-                f"Hari ini {signed_percent(day_change)} · batas rugi -{percent(limits.daily_loss, 1)}",
-                f"Drawdown {percent(drawdown, 1)} · rem di {percent(limits.max_drawdown, 0)}",
-                f"Posisi {open_trades} · risiko terbuka {self.money(open_risk)}"
-                f" ({percent(open_risk / account.equity) if account.equity > 0 else '-'})",
+            room = max(0.0, limits.daily_loss + day_change) * account.equity
+            share = percent(open_risk / account.equity) if account.equity > 0 else "-"
+            rows += [
+                row("Saldo", self.money(account.balance)),
+                row("Ekuitas", self.money(account.equity), f"≈ {self.rupiah(account.equity)}"),
+                row("Hari ini", signed_percent(day_change), f"(batas rugi -{percent(limits.daily_loss, 1)})"),
+                row("Sisa Kuota", self.money(room), f"≈ {self.rupiah(room)}"),
+                row("Drawdown", percent(drawdown, 1), f"(rem di {percent(limits.max_drawdown, 0)})"),
+                row("Posisi", str(open_trades), f"risiko terbuka {self.money(open_risk)} ({share})"),
             ]
-        lines += [f"Trade selesai hari ini: {self.tally(today)}", self.session_hours(now)]
-        return "\n".join(lines)
+        rows += [f"• <b>Selesai</b>    : {self.tally(today)}", f"• <b>Jadwal</b>     : {self.session_hours(now)}"]
+        return frame(f"📊 <b>STATUS AKUN</b> · {self.label}", rows)
 
     def session_hours(self, now: int) -> str:
         flat = clock.next_flat(now)
@@ -236,9 +322,8 @@ class Cards:
         return f"Sesi New York {hm(opening)} - {hm(flat)} WIB"
 
     def position(self, t: TradeRow, p: Position | None) -> str:
-        lines = [
-            f"📌 <b>{t.symbol} {side_name(t.side).upper()} {num(t.lots)}</b> · {t.engine} {ENGINE_NAMES[t.engine]}"
-        ]
+        side = "BUY" if t.side > 0 else "SELL"
+        lines = [f"📋 <b>{t.symbol} {side} {num(t.lots)}</b> · {t.engine} {ENGINE_NAMES[t.engine]}"]
         if p and t.entry_price:
             r = (p.price - t.entry_price) * t.side / abs(t.entry_price - t.stop)
             lines.append(
@@ -249,6 +334,91 @@ class Cards:
             lines.append("Menunggu kabar dari broker")
         lines.append(f"SL {self.price(p.stop if p and p.stop else t.stop)} · tutup {when(t.flat_at)} WIB")
         return "\n".join(lines)
+
+    def review(self, t: TradeRow, p: Position, o: Outlook | None, now: int) -> str:
+        """The facts about one open position. The rules decide when it closes, not this text."""
+        r = (p.price - t.entry_price) * t.side / abs(t.entry_price - t.stop)
+        icon = "🟢" if r >= 0 else "🔴"
+        lines = [
+            row("Posisi", f"{t.symbol} {'BUY' if t.side > 0 else 'SELL'} {num(t.lots)}", f"{t.engine} #{t.ticket}"),
+            row("Floating", f"{signed(r)}R", f"{icon} {self.money(p.profit, sign=True)} / {self.rupiah(p.profit)}"),
+            row("Rentang", f"{signed(min(t.worst_r, r))}R sampai {signed(max(t.best_r, r))}R"),
+            row("Umur", duration(now - t.entry_time), f"sisa {duration(t.flat_at - now)}"),
+            row("Jarak SL", percent(abs(p.price - (p.stop or t.stop)) / p.price), f"di {self.price(p.stop or t.stop)}"),
+        ]
+        if o:
+            agrees = {t.side: "searah posisi", -t.side: "melawan posisi"}.get(o.trend, "belum jelas")
+            lines.append(row("Tren H1", trend_name(o.trend), agrees))
+        lines.append(f"• <b>Aturan</b>     : tahan sampai SL atau {when(t.flat_at)} WIB")
+        return "\n".join(lines)
+
+    def scan(self, symbol: str, o: Outlook, q: Quote | None, waits: list[str]) -> list[str]:
+        price = q.bid if q else o.close
+        lines = [f"<b>{symbol}</b> <code>{self.price(price)}</code> · H1 {trend_tag(o.trend)}"]
+        if q:
+            cost = f" ({percent(q.spread / o.atr_m15, 0)} dari ATR)" if o.atr_m15 else ""
+            lines.append(f"  ├ Spread {self.price(q.spread)}{cost} · ATR M15 {self.price(o.atr_m15)}")
+        edges = [
+            f"{name} {self.price(level)} ({signed_percent(level / price - 1)})"
+            for name, level in (("R", o.resistance), ("S", o.support))
+            if level
+        ]
+        if edges:
+            lines.append("  ├ SNR tembus: " + " · ".join(edges))
+        marks = ["├"] * (len(waits) - 1) + ["└"]
+        return lines + [f"  {mark} {text}" for mark, text in zip(marks, waits, strict=True)]
+
+    def matrix(self, rows: dict[str, list[tuple[str, int, float]] | None]) -> str:
+        """symbol -> (time frame, trend, distance between the averages in ATR)"""
+        lines = []
+        for symbol, frames in rows.items():
+            if not frames:
+                lines.append(f"• <b>{symbol}</b>: ⚠️ data belum tersedia")
+                continue
+            total = sum(trend for _, trend, _ in frames)
+            verdict = (
+                "🟢 SEARAH NAIK"
+                if total == len(frames)
+                else "🔴 SEARAH TURUN"
+                if total == -len(frames)
+                else "🟡 CAMPUR"
+            )
+            lines.append(f"• <b>{symbol}</b>: {verdict}")
+            marks = ["├"] * (len(frames) - 1) + ["└"]
+            for mark, (name, trend, strength) in zip(marks, frames, strict=True):
+                lines.append(f"  {mark} <code>{name:<3}</code> {trend_tag(trend)} · kekuatan {num(strength)}")
+        note = [
+            "ℹ️ Untuk dibaca saja. EMA20 dibanding EMA50, kekuatan = jaraknya dalam ATR.",
+            "Entry ditentukan mesin A, B, dan C, bukan matriks ini.",
+        ]
+        return frame("🎯 <b>MATRIKS MULTI-TF (M15 / H1 / H4)</b>", lines, note)
+
+    def recap(self, x: Period, opened: int, floating: float, room: float, limits: Limits) -> str:
+        profits = [t.profit or 0.0 for t in x.trades]
+        gain, loss = sum(p for p in profits if p > 0), -sum(p for p in profits if p < 0)
+        factor = num(gain / loss) if loss else "∞" if gain else "-"
+        rate = percent(x.total.wins / x.total.trades, 0) if x.total.trades else "-"
+        icon = "🟢" if x.total.profit > 0 else "🔴" if x.total.profit < 0 else "⚪"
+        return frame(
+            f"💰 <b>REKAP KINERJA HARI INI</b> · {self.label}",
+            [
+                row("Sinyal", str(x.signals), f"masuk {x.entered}", 14),
+                row("Posisi baru", str(opened), width=14),
+                row("Posisi selesai", str(x.total.trades), width=14),
+                row("Tingkat Menang", rate, f"({x.total.wins}W / {x.total.trades - x.total.wins}L)", 14),
+                row("Hasil bersih", self.money(x.total.profit, sign=True), f"{icon} {self.rupiah(x.total.profit)}", 14),
+                row("Total R", f"{signed(x.total.r)}R", width=14),
+                row("Floating", self.money(floating, sign=True), width=14),
+                row("Gross Profit", self.money(gain, sign=True), width=14),
+                row("Gross Loss", self.money(-loss, sign=True), width=14),
+                row("Profit Factor", factor, width=14),
+            ],
+            [
+                "🛡️ <b>KAPASITAS RISIKO</b>",
+                row("Batas harian", percent(limits.daily_loss, 1), "dari ekuitas", 14),
+                row("Sisa Kuota", self.money(room), f"≈ {self.rupiah(room)}", 14),
+            ],
+        )
 
     def profit_table(self, rows: list[tuple[int, Tally]], title: str) -> str:
         total = Tally(
@@ -265,7 +435,7 @@ class Cards:
         return f"💰 <b>{title}</b> · {self.label}\n<pre>" + "\n".join(lines) + f"</pre>\n≈ {self.rupiah(total.profit)}"
 
     def report(self, x: Period, title: str, errors: int | None = None) -> str:
-        lines = [f"🧾 <b>{title}</b> · {self.label}"]
+        lines = [f"🧾 <b>{title}</b> · {self.label}", LINE]
         if x.total.trades:
             change = f" ({signed_percent(x.value_change)})" if x.value_change is not None else ""
             lines += [
@@ -299,7 +469,7 @@ class Cards:
             lines.append(f"Nyata dibanding hitungan {signed(sum(x.gaps) / len(x.gaps), 3)}R per trade")
         if errors is not None:
             lines.append(f"Catatan error: {errors or 'tidak ada'}")
-        return "\n".join(lines)
+        return "\n".join([*lines, LINE])
 
     def health(self, periods: list[Health]) -> str:
         """The rule for stopping, docs/PLAN.md section 10."""
@@ -374,7 +544,7 @@ class Cards:
     # --- problems
 
     def error(self, part: str, text: str) -> str:
-        return f"⚠️ <b>Error di bagian {html.escape(part)}</b>\n{html.escape(text[:600])}\nDetail lengkap: /log"
+        return f"⚠️ <b>Error di bagian {html.escape(part)}</b>\n{html.escape(text[:600])}\nDetail lengkap: /error"
 
     def log(self, entries: list[str]) -> str:
         if not entries:

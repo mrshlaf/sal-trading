@@ -149,9 +149,9 @@ class Journal:
         rows = self._db.execute("SELECT * FROM signals WHERE time>? AND time<=? ORDER BY time, id", (start, end))
         return [{**dict(row), "detail": json.loads(row["detail"])} for row in rows]
 
-    def signal_detail(self, signal_id: int | None) -> dict:
-        row = self._db.execute("SELECT detail FROM signals WHERE id=?", (signal_id,)).fetchone()
-        return json.loads(row["detail"]) if row else {}
+    def signal(self, signal_id: int | None) -> dict | None:
+        row = self._db.execute("SELECT * FROM signals WHERE id=?", (signal_id,)).fetchone()
+        return {**dict(row), "detail": json.loads(row["detail"])} if row else None
 
     # --- trades
 
