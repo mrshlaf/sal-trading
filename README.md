@@ -1,5 +1,7 @@
 # sal-trading
 
+[![tes](https://github.com/mrshlaf/sal-trading/actions/workflows/ci.yml/badge.svg)](https://github.com/mrshlaf/sal-trading/actions/workflows/ci.yml)
+
 Bot trading MetaTrader 5 yang ditulis dari nol. Strateginya: **tembus SNR** digabung **momentum sesi New York** di Bitcoin.
 Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun demo dulu sebelum boleh memakai uang asli.
 
