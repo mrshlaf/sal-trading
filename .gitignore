@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# runtime state, logs and exports
+/runtime/
+/logs/
+*.log
+*.sqlite*
+backups/
+
+# downloaded market data (top folder only, not sal/data)
+/data/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
