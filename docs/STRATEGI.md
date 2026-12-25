@@ -108,6 +108,8 @@ Trade yang sama diuji dengan cara keluar yang berbeda (BTC, mesin A dan B, 2018â
 
 TP membuat bot lebih sering menang, tapi keuntungannya habis. Satu persen trade terbaik menghasilkan 74% dari seluruh keuntungan, jadi memotong trade besar sama dengan membuang hasilnya. Alasan yang sama membuat bot tidak boleh sering mati: melewatkan satu trade besar sangat mahal.
 
+Alasan itu juga berlaku untuk scalping. Entry yang sama, kalau ditutup sesudah 30 menit, tinggal menghasilkan +0,017R per trade. Uji lengkapnya di [RISET.md bagian 10](RISET.md#10-scalping).
+
 ## Mengubah aturan
 
 `tests/test_backtest.py` gagal kalau satu saja trade berubah. Itu disengaja. Aturan hanya boleh diganti lewat proses di [PLAN.md bagian 11](PLAN.md#11-aturan-mengubah-strategi).

@@ -103,6 +103,7 @@ Jangan terlalu senang: dalam masa itu BTC jatuh dari sekitar $82.000 ke $47.000.
 | Filter hari tenang | tidak bertahan di data lama |
 | Forex dan perak | spread memakan 14–33% dari ATR M15 |
 | Turun ke M5 | biaya relatif membesar, hasil habis |
+| Scalping, pegang 5 sampai 60 menit | 592 kombinasi di empat pasar, tidak satu pun lulus. Lihat [bagian 10](#10-scalping) |
 | Tren harian di 17 pasar | habis dimakan swap |
 | Patokan sesi London dan Tokyo | tidak lebih baik dari kebetulan |
 | TP 1R dan 2R | lihat [tabel cara keluar](STRATEGI.md#kenapa-tidak-ada-tp) |
@@ -119,7 +120,7 @@ Hasil itu sejalan dengan [replikasi di blog MQL5](https://www.mql5.com/en/blogs/
 2. BTC adalah yang terbaik dari sepuluh koin yang diuji. Yang terbaik dari banyak pilihan hampir selalu dibantu keberuntungan ([Deflated Sharpe Ratio](https://papers.ssrn.com/abstract=2460551), [Probability of Backtest Overfitting](https://papers.ssrn.com/abstract=2326253)).
 3. Versi tanpa filter tren dipilih setelah hasilnya terlihat.
 4. Harga 9 tahun berasal dari Binance, bukan dari broker. Data broker yang diperiksa baru sekitar dua bulan.
-5. Slip SL di broker belum pernah diukur.
+5. Slip SL di broker baru sedikit diukur. Menurut tick broker, 39 SL dari 23 November sampai 23 Desember 2026 akan terisi rata-rata 0,014R lebih jelek (1,5 per 10.000 harga), terburuk 0,086R. Dua SL uang asli yang pertama: 0,13R karena harga jatuh 140 poin dalam 0,1 detik, dan tepat di harganya. Backtest sudah memotong 0,3 per 10.000, jadi hasil A dan B yang wajar sekitar +0,186R, bukan +0,195R.
 6. Satu persen trade terbaik menyumbang 74% keuntungan. Trade terbesar +35,9R pada 2 April 2019. Melewatkan beberapa trade seperti itu mengubah hasil satu tahun.
 7. Sebagian besar trader harian merugi. Pada kontrak berjangka Brasil, [97% orang yang bertahan lebih dari 300 hari rugi](https://econpapers.repec.org/paper/spawpaper/2019wpecon47.htm).
 
@@ -141,16 +142,46 @@ Setup buatan yang sengaja jelek, dengan break yang sudah berbalik dan semua tren
 
 Yang bisa disimpulkan: AI sekarang membaca data dengan benar, dan jarang menolak. Yang **tidak** bisa disimpulkan: bahwa AI menambah untung. Tiga puluh trade terlalu sedikit, dan sesudah perbaikan hanya sembilan sinyal itu yang diuji lagi.
 
-## 10. Antrean
+## 10. Scalping
+
+Diuji 25 Desember 2026 dengan `research/scalping.py`. Syarat lulusnya ditulis sebelum hasilnya dilihat. Idenya: putuskan di setiap tutup M1 atau M5, pegang 5, 15, 30, atau 60 menit, ikut arah sinyal atau melawannya. Yang dicoba: tembus rentang, lonjakan harga, silang EMA, kembali ke tren, RSI, Bollinger, dan VWAP.
+
+| Pasar | Kombinasi | Lulus | t terbaik, butuh 3 |
+|---|---|---|---|
+| BTC | 168 | 0 | 2,8 |
+| ETH | 168 | 0 | 0,2 |
+| Emas | 128 | 0 | 0,2 |
+| Nasdaq | 128 | 0 | 1,8 |
+
+Biaya sekali jalan di BTC 2,04 per 10.000 harga. Gerak rata-rata sesudah sinyal lebih kecil dari biaya itu di 142 dari 168 kombinasi, dan di 161 kalau hanya 2022–2026 yang dihitung. SL dan TP tidak menolong, karena keduanya hanya mengatur kapan trade berakhir.
+
+Yang paling dekat: ikut arah lonjakan 5 menit yang lebih dari 6 kali gerak biasa, pegang 60 menit. Geraknya +9,6 per 10.000 dan untung di kedua masa, tapi t baru 2,2 dan sinyalnya hanya sekitar tiga kali seminggu.
+
+Entry bot sendiri memberi jawaban yang sama. `research/holding.py` menutup 5.488 trade A dan B menurut jam, dengan SL yang tetap:
+
+| Ditutup sesudah | Rata-rata per trade | 12 bulan terakhir |
+|---|---|---|
+| 15 menit | +0,001R | −0,006R |
+| 30 menit | +0,017R | +0,021R |
+| 1 jam | +0,047R | +0,068R |
+| 2 jam | +0,072R | +0,098R |
+| 4 jam | +0,117R | +0,095R |
+| 8 jam | +0,174R | +0,118R |
+| **jam tutup sesi** | **+0,195R** | **+0,120R** |
+
+Jadi keputusan yang cepat tidak masalah, tapi keuntungannya datang dari posisi yang dibiarkan jalan berjam-jam.
+
+## 11. Antrean
 
 | Ide | Keadaan |
 |---|---|
+| Ikut lonjakan 5 menit di BTC, pegang satu jam | t 2,2 dari syarat 3. Uji lagi kalau datanya bertambah, dengan aturan yang sama persis |
 | ETH uang asli | menunggu spread di bawah 4 per 10.000 harga |
 | Mesin C uang asli | menunggu 6 bulan hasil hitungan yang positif |
 | Beli saat indeks AS turun beberapa hari | menang 71%, t 3,3, tapi butuh modal sekitar 10.600 USC, dan pada tujuh indeks sekaligus sedikit di bawah syarat lulus |
 | Emas, sesi New York | butuh sekitar 3.640 USC, dan harus lulus ulang dengan aturan mesin A yang sekarang |
 
-## 11. Mengulang sendiri
+## 12. Mengulang sendiri
 
 ```
 .venv\Scripts\python -m pip install -e ".[research,dev]"
@@ -168,6 +199,10 @@ rem tanya AI tentang 30 sinyal lama, sekitar Rp30 sampai Rp100. Butuh NUSAGATE_K
 
 rem tabel modal, simulasi 12 bulan, dan garis berhenti
 .venv\Scripts\python research\money.py AB
+
+rem scalping, dan entry bot yang ditutup menurut jam
+.venv\Scripts\python research\scalping.py BTC
+.venv\Scripts\python research\holding.py
 ```
 
 Angka `sal backtest` sedikit berbeda dari tabel di atas karena ikut menghitung Januari 2018.

@@ -306,7 +306,7 @@ Yang sengaja **tidak** dibuat:
 |---|---|---|
 | Hanya satu pasar | tinggi | BTC adalah satu-satunya pasar uang asli. Kalau BTC lama bergerak datar, bot rugi pelan-pelan |
 | Keunggulan mengecil | sedang | di delapan koin lain, keunggulan mesin B memang mengecil setelah 2022. Garis berhenti ada di bagian 10 |
-| Slip SL di broker belum pernah diukur | sedang | itu gunanya tahap demo dan uang asli kecil. Slip tambahan 5 per 10.000 harga menurunkan hasil dari +0,195R ke +0,147R |
+| Slip SL di broker lebih besar dari perkiraan | sedang | dari tick broker rata-rata 1,5 per 10.000 harga, dan laporan harian sekarang mengukurnya. Kalau naik ke 5, hasil turun dari +0,195R ke +0,147R |
 | Demo lebih ramah dari akun asli | sedang | tahap 3 dimulai dengan modal kecil |
 | A dan B rugi bersamaan | sedang | total risiko terbuka dibatasi 1,5% |
 | Tergoda menaikkan risiko setelah untung | tinggi | aturan tahap 4: yang ditambah modal, bukan risiko |
