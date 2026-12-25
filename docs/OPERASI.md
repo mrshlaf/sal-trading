@@ -8,6 +8,7 @@
 6. [Kebiasaan harian](#6-kebiasaan-harian)
 7. [Halaman pantau](#7-halaman-pantau)
 8. [Pasang di VPS Ubuntu](#8-pasang-di-vps-ubuntu)
+   - [Pantauan server](#pantauan-server)
    - [Simulasi di terminal bot lain](#simulasi-di-terminal-bot-lain)
 9. [Pindah ke uang asli](#9-pindah-ke-uang-asli)
 10. [Memperbarui dan cadangan](#10-memperbarui-dan-cadangan)
@@ -72,8 +73,11 @@ Supaya bot jalan sendiri setiap Windows menyala: tekan Win+R, ketik `shell:start
 | Kapan | Yang dilihat |
 |---|---|
 | Setiap pagi, laporan 06.00 WIB | "Sinyal bot cocok dengan hitung ulang" harus ✓, "Catatan error" harus "tidak ada" |
+| Hari kerja 22.45 WIB, Kabar malam | entry hari ini, yang sedang ditunggu, sisa batas rugi, dan keadaan server |
 | Sabtu pagi, rekap mingguan | "Masih wajar?", dan selisih nyata dengan hitungan |
 | Awal bulan | rekap bulanan. Tekan 📈 Audit CSV kalau mau mengolahnya di Excel |
+
+Kalau Kabar malam **dan** laporan pagi sama-sama tidak datang, berarti VPS atau komputernya mati. Itu satu-satunya hal yang tidak bisa dikabari bot sendiri. SL tetap dijaga broker.
 
 Selain itu, biarkan bot bekerja. Menutup posisi untung lebih awal terasa enak, tapi justru membuang trade yang menghasilkan hampir semua keuntungan.
 
@@ -86,6 +90,7 @@ Isi folder `runtime/<profil>/`:
 | `backups/` | salinan jurnal harian, 30 hari terakhir |
 | `exports/` | hasil `sal export`, termasuk `ai.csv` berisi semua jawaban AI |
 | `heartbeat.json` | tanda bot masih hidup |
+| `server-check.json` | hasil terakhir [pantauan server](#pantauan-server) |
 
 ## 7. Halaman pantau
 
@@ -185,7 +190,39 @@ sudo systemctl enable --now sal-trading@demo sal-watchdog@demo.timer
 journalctl -u sal-trading@demo -f
 ```
 
+`sal-server-check` belum dinyalakan di sini, karena perlu diisi dulu. Lihat [pantauan server](#pantauan-server).
+
 Layar virtual harus hidup lagi setelah VPS dinyalakan ulang. File layanan menunggu `mt5-display.service`; kalau layanan layarmu bernama lain, ganti di `sal-trading@.service`.
+
+### Pantauan server
+
+Bot mengabari semua yang ia lakukan, tapi tidak bisa mengabari kalau ia sendiri yang macet. Karena itu ada pemeriksa terpisah di VPS. Ia jalan tiap 10 menit, tidak bergantung pada bot, dan tidak butuh komputer di rumah menyala.
+
+| Yang diperiksa | Kapan dikabari |
+|---|---|
+| Bot | diam lebih dari 10 menit, padahal penjaganya sudah menghidupkan ulang di menit ke-5 |
+| Layanan | ada yang tidak jalan atau gagal. Yang sengaja dimatikan dengan `systemctl disable` tidak dihitung |
+| Halaman pantau | tidak menjawab, atau sertifikatnya habis kurang dari 36 jam lagi |
+| Disk dan memori | disk tersisa di bawah 10%, memori di bawah 200 MB |
+| Jam server | tidak tersinkron |
+| Cadangan jurnal | yang terbaru lebih tua dari 30 jam |
+
+```bash
+sudo cp deploy/sal-server-check@.* /etc/systemd/system/
+sudo systemctl edit sal-server-check@live.service      # isi seperti di bawah
+sudo systemctl enable --now sal-server-check@live.timer
+```
+
+```
+[Service]
+Environment="SAL_UNITS=sal-trading@live sal-web@live sal-watchdog@live.timer mt5-display mt5-terminal nginx fail2ban"
+Environment="SAL_PAGE=https://ALAMAT:80"
+```
+
+- Pesan pertamanya "Pantauan server aktif". Sesudah itu ia hanya bicara kalau ada yang rusak, mengulang tiap 12 jam selama belum beres, dan memberi tahu kalau sudah beres. Gangguan yang hilang sendiri dalam 10 menit tidak dikabari.
+- Ia hanya membaca. Yang menghidupkan ulang tetap systemd dan penjaga bot.
+- Bot balik menjaga pemeriksa ini: baris "Server" di Kabar malam memberi tahu kalau ia berhenti.
+- Lihat kapan saja, tanpa mengirim pesan: `python3 -m sal.cli server-check --profile live`
 
 ### Simulasi di terminal bot lain
 
@@ -245,7 +282,7 @@ Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dij
 ## 10. Memperbarui dan cadangan
 
 - **Memperbarui di Windows:** hentikan bot, klik dua kali `update.bat`, lalu `start.bat`. Skrip itu menolak lanjut kalau ada tes yang gagal.
-- **Memperbarui di VPS:** `git pull`, lalu `sudo systemctl restart sal-trading@demo`.
+- **Memperbarui di VPS:** `git pull`, lalu `sudo systemctl restart sal-trading@demo`. Kalau file di `deploy/` berubah, salin lagi ke `/etc/systemd/system/` dan jalankan `sudo systemctl daemon-reload`.
 - **Cadangan:** jurnal disalin setiap pagi ke `backups/`. Sesekali salin folder itu ke tempat lain.
 - **Pindah komputer:** hentikan bot lama, salin folder `runtime/` dan file `.env.*`, lalu jalankan di tempat baru. Jangan pernah menjalankan dua bot untuk akun yang sama.
 
@@ -266,5 +303,7 @@ Mengunci lagi cukup dengan salah satu kunci. Posisi yang sudah terbuka tetap dij
 | `Jam server broker lebih maju …` | jam komputer salah. Nyalakan sinkronisasi waktu di Windows |
 | `NUSAGATE_KEY belum ada` | isi `NUSAGATE_KEY` di `.env.<profil>`, atau tulis `[ai] enabled = false` di `config/<profil>.local.toml` |
 | `AI TIDAK MENJAWAB` terus-menerus | NusaGate sedang gangguan, saldonya habis, atau API key salah (`HTTP 401`). Coba `sal check`. Kalau mau tetap trading tanpa AI, lihat [AI.md](AI.md#pengaturan) |
+| `⚠️ Layanan … tidak jalan` atau `Layanan gagal …` | dari [pantauan server](#pantauan-server). Sebabnya ada di `journalctl -u NAMA_LAYANAN -n 50` |
+| `⏭️ Sinyal tidak jadi entry` | ada sinyal, tapi entry dibatalkan. Alasannya tertulis. Kalau "spread terlalu lebar" sering muncul, cek `sal census` |
 | Tidak ada entry seharian | tekan 🔎 Cek Kenapa Ga Entry. Hari tanpa entry sama sekali memang jarang, sekitar 1 dari 100 |
 | Bot mati, posisi masih terbuka | `sal panic` menutup semua posisi bot langsung ke MT5. Kalau itu pun gagal, tutup dari aplikasi MT5 di HP |

@@ -34,6 +34,7 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class Reports:
     daily: str = "06:00"  # Jakarta time
+    evening: str = "22:45"  # weekday nights, empty for never
     error_alert_minutes: int = 30  # the same error is reported to Telegram at most this often
     backups: int = 30
 
@@ -150,6 +151,8 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
         folder=folder,
     )
     clock_minutes(result.reports.daily)
+    if result.reports.evening:
+        clock_minutes(result.reports.evening)
     return result
 
 

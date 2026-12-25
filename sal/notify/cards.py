@@ -10,7 +10,7 @@ from sal.broker.base import Account, Position, Quote
 from sal.core import clock
 from sal.core.engines import ENGINE_NAMES, ENGINES, Outlook, Signal, entry_problem
 from sal.core.risk import Limits
-from sal.reports import Health, Period, Tally
+from sal.reports import Health, Period, Tally, bad_days, stop_slippage
 from sal.runtime.journal import TradeRow
 
 DAYS = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
@@ -101,6 +101,36 @@ MENU = {  # also shown by Telegram when the owner types "/"
 }
 HELP = "📖 <b>PANDUAN PERINTAH SAL-TRADING</b>\n\n" + "\n".join(f"/{name}: {text}" for name, text in MENU.items())
 LINE = "━" * 20
+
+
+# --- the server, see sal/server_check.py
+
+SERVER_SILENCE = 3600  # seconds. It should have looked six times by then
+
+
+def server_hello(label: str, checks: int) -> str:
+    return (
+        f"🩺 <b>Pantauan server aktif</b> · {label}\n"
+        f"Mulai sekarang server memeriksa {checks} hal sendiri, juga kalau bot macet atau komputer kamu mati. "
+        "Aku hanya bicara kalau ada yang rusak, dan sekali lagi kalau sudah beres."
+    )
+
+
+def server_news(label: str, broken: Iterable[str], fixed: Iterable[str]) -> str:
+    lines = [f"🩺 <b>Pantauan server</b> · {label}"]
+    lines += [f"⚠️ {html.escape(text)}" for text in broken]
+    lines += [f"✅ Sudah beres: {html.escape(text)}" for text in fixed]
+    return "\n".join(lines)
+
+
+def server_line(state: dict | None, now: float) -> str:
+    """For the evening message. The bot looks after the one that looks after the server."""
+    if state is None:
+        return ""
+    if now - state["time"] > SERVER_SILENCE:
+        return "⚠️ Pemeriksa server berhenti. Cek timer sal-server-check di VPS."
+    problems = [problem["text"] for problem in state["problems"].values() if problem["told"]]
+    return f"⚠️ Server: {html.escape('; '.join(problems))}" if problems else "Server: semua baik"
 
 
 # --- numbers and dates
@@ -290,6 +320,7 @@ class Cards:
 
     def closed(self, t: TradeRow, today: Tally) -> str:
         won, best, worst = t.profit > 0, max(t.best_r, t.r), min(t.worst_r, t.r)
+        slip = stop_slippage(t) or 0.0
         title = {"stop": "STOP LOSS KENA", "time": "JAM TUTUP SESI", "command": "DITUTUP LEWAT PERINTAH"}.get(
             t.exit_reason, "DITUTUP"
         )
@@ -311,12 +342,54 @@ class Cards:
             row("Durasi", duration(t.exit_time - t.entry_time), width=14),
             row("Harga Masuk", self.price(t.entry_price), width=14),
             row("Harga Keluar", self.price(t.exit_price), width=14),
+            *([row("Selip SL", f"{num(slip)}R", "terisi lebih jelek dari harga SL", 14)] if slip >= 0.01 else []),
             row("Tiket", f"#{t.ticket}", width=14),
             f"• <b>Keterangan</b>    : Tutup karena {EXITS.get(t.exit_reason, t.exit_reason)}",
         ]
         icon = "🎯" if won else "🛑"
         heading = f"{icon} <b>TRANSAKSI SELESAI: {title}</b> · {self.label}"
         return frame(heading, lines, [f"📅 Hari ini: {self.tally(today)}"])
+
+    def skipped(self, left_out: list[tuple[Signal, str]]) -> str:
+        lines = [f"⏭️ <b>Sinyal tidak jadi entry</b> · {self.label}"]
+        for s, reason in left_out:
+            what = f"{s.symbol} {s.engine} {side_name(s.side)} {hm(s.time)}"
+            lines.append(f"• {what} di sekitar {self.price(s.price)}: {REASONS.get(reason, reason)}")
+        return "\n".join(lines)
+
+    def trade_line(self, t: TradeRow, p: Position | None = None) -> str:
+        """One trade in one line, for lists."""
+        if t.entry_price is None:
+            return f"• <b>{t.engine} {side_name(t.side)}</b> {hm(t.created_at)}: menunggu kabar dari broker"
+        start = f"• <b>{t.engine} {side_name(t.side)}</b> {hm(t.entry_time)}"
+        if t.status != "closed":
+            return f"{start}: masih terbuka" + (f", {self.money(p.profit, sign=True)}" if p else "")
+        notes = [EXITS.get(t.exit_reason, t.exit_reason)]
+        if t.profit <= 0 and t.best_r >= 0.3:
+            notes.append(f"sempat {signed(t.best_r)}R")
+        if (slip := stop_slippage(t) or 0.0) >= 0.01:
+            notes.append(f"selip SL {num(slip)}R")
+        result = f"{signed(t.r)}R, {self.money(t.profit, sign=True)}"
+        return f"{start}–{hm(t.exit_time)}: {result} ({', '.join(notes)})"
+
+    def evening(
+        self,
+        state: str,
+        trades: list[tuple[TradeRow, Position | None]],
+        left_out: dict[str, int],
+        waits: list[str],
+        room: float,
+        server: str,
+    ) -> str:
+        """The message of every weekday night. It also answers why there is no trade yet."""
+        lines = [f"🌙 <b>Kabar malam</b> · {self.label}", LINE, f"Bot: {state}"]
+        lines += [self.trade_line(t, p) for t, p in trades] or ["Belum ada entry hari ini."]
+        if left_out:
+            lines.append(f"Sinyal yang tidak jadi: {reasons(left_out)}")
+        if waits:
+            lines += ["", "⏳ <b>Yang ditunggu</b>", *(f"• {text}" for text in waits)]
+        lines += ["", f"Sisa batas rugi hari ini {self.money(room)} ≈ {self.rupiah(room)}"]
+        return "\n".join([*lines, *([server] if server else []), LINE])
 
     def diagnosis(self, held: int, best: float) -> str:
         if best >= 0.3:
@@ -494,6 +567,12 @@ class Cards:
             lines.append("Tidak ada trade yang selesai")
         if x.equity_end is not None:
             lines.append(f"Ekuitas {self.money(x.equity_end)} · drawdown terdalam {percent(x.max_drawdown, 1)}")
+        if x.first_day == x.last_day and x.trades:
+            lines += ["", *(self.trade_line(t) for t in x.trades)]
+            often = bad_days(x.trades)
+            if often:
+                count = f"{num(often, 0)} kali sebulan" if often >= 1 else f"{num(often * 12, 0)} kali setahun"
+                lines.append(f"Hari seburuk ini muncul sekitar {count} di data 2018-2026.")
         keys = sorted({*x.engines, *x.paper})
         if keys:
             table = [f"{'':<9}{'nyata':>12}{'hitungan':>13}"]
@@ -515,6 +594,9 @@ class Cards:
             lines.append(f"Sinyal bot cocok dengan hitung ulang: {x.matched} dari {total} {verdict}")
         if x.slippage:
             lines.append(f"Slip saat masuk rata-rata {num(sum(x.slippage) / len(x.slippage), 3)}R")
+        if x.stop_slips:
+            average, worst = sum(x.stop_slips) / len(x.stop_slips), max(x.stop_slips)
+            lines.append(f"Selip SL rata-rata {num(average, 3)}R, terburuk {num(worst, 3)}R")
         if x.gaps:
             lines.append(f"Nyata dibanding hitungan {signed(sum(x.gaps) / len(x.gaps), 3)}R per trade")
         if errors is not None:

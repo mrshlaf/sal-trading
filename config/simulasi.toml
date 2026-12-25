@@ -29,5 +29,6 @@ min_lot_overrun = 1.5
 
 [reports]
 daily = "06:00"
+evening = "22:45"           # kabar malam di hari kerja, "" untuk mematikan
 error_alert_minutes = 30
 backups = 30

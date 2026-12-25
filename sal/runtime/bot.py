@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict
 
-from sal import __version__, reports
+from sal import __version__, reports, server_check
 from sal.backtest.simulate import SLIPPAGE
 from sal.broker.base import (
     ENGINE_OF_MAGIC,
@@ -33,7 +33,7 @@ from sal.core import clock
 from sal.core.engines import HISTORY_BARS, Signal, SignalStream, entry_problem
 from sal.core.risk import AccountState, Performance, entry_block
 from sal.core.sizing import position_size
-from sal.notify.cards import Cards, day_text, duration, engine_modes, percent
+from sal.notify.cards import Cards, day_text, duration, engine_modes, percent, server_line
 from sal.notify.telegram import Messenger
 from sal.runtime.advisor import MIN_BARS, RESERVE, TRIES, Advisor, Verdict, facts
 from sal.runtime.commands import Commands
@@ -51,6 +51,9 @@ HISTORY_PATIENCE = 600  # a closed position should be in the broker's history by
 ACCOUNT_EVERY, EQUITY_EVERY, HEARTBEAT_EVERY = 15, 300, 10
 OFFLINE_ALERT = 60
 REPORT_TRIES = 5  # one per minute, then the daily report goes out without the comparison
+# Skipped signals that need no message of their own: the rules skip them too, or something else already told the owner.
+QUIET = {"near-close", "weekend", "between-sessions", "busy", "not-armed"}
+QUIET |= {"ai-no", "ai-off", "ai-budget", "algo-off", "rejected", "error"}
 
 
 class Bot:
@@ -115,6 +118,7 @@ class Bot:
                 ("rem akun", self._protect),
                 ("sinyal", self._signals),
                 ("laporan", self._schedule),
+                ("kabar malam", self._evening),
             ):
                 if self.online:  # each part may discover that the connection is gone
                     self._part(name, work, now)
@@ -546,7 +550,7 @@ class Bot:
             self._todo.append((signal_id, signal))
 
     def _decide(self, now: int) -> None:
-        sent = False
+        sent, left_out = False, []
         for item in list(self._todo):
             signal_id, signal = item
             if now - signal.time > self.config.limits.max_entry_delay:
@@ -570,6 +574,10 @@ class Bot:
             self.journal.decide(signal_id, decision, reason)
             sent = sent or decision == "entered"
             log.info("%s %s: %s %s", signal.symbol, signal.engine, decision, reason)
+            if decision != "entered" and reason not in QUIET:
+                left_out.append((signal, reason))
+        if left_out:  # one message, also for everything that was missed while the bot was off
+            self.messenger.send(self.cards.skipped(left_out))
         if sent:
             self._sync(now)
 
@@ -743,6 +751,35 @@ class Bot:
             if ended == end:
                 title = f"Rekap bulan {clock.day_label(first):%m-%Y}"
                 self.messenger.send(self.cards.report(reports.summarize(self.journal, first, end), title))
+
+    def _evening(self, now: int) -> None:
+        """Once per weekday night: what was traded today, and what every engine is waiting for."""
+        at, day = self.config.reports.evening, clock.trading_day(now)
+        if not at or clock.day_label(day).weekday() >= 5 or self.journal.get("report:evening") == day:
+            return
+        start = clock.trading_day_start(day)
+        begun = clock.jakarta(start)
+        if now < start + (clock_minutes(at) - begun.hour * 60 - begun.minute) % 1440 * 60:
+            return
+        self.journal.set("report:evening", day)  # first, so trouble with one message can not repeat it every second
+        trades = [(t, None) for t in self.journal.closed(start, now + 1)]
+        trades += [(t, self.positions.get(t.ticket)) for t in self.journal.active()]
+        waits = [
+            f"{symbol} {engine['text']}"
+            for symbol, found in self.waits(now).items()
+            for engine in (found["engines"] if found else [])
+            if engine["mode"] == "trade"
+        ]
+        self.messenger.send(
+            self.cards.evening(
+                state=self.commands.state_text(),
+                trades=trades,
+                left_out=reports.not_entered(self.journal.signals(start, now + 1)),
+                waits=waits,
+                room=self.room_today(),
+                server=server_line(server_check.load(self.config.folder), now),
+            )
+        )
 
     def _backup(self, now: int) -> None:
         folder = self.config.folder / "backups"

@@ -185,6 +185,8 @@ def test_disconnected_for_twenty_minutes(scene):
     assert len(inbox.containing("Tersambung lagi")) == 1
     missed = bot.journal.signals(signal.time - 1, signal.time)
     assert [(s["decision"], s["reason"]) for s in missed] == [("missed", "late")]
+    (text,) = inbox.containing("Sinyal tidak jadi entry")  # two signals came while it was away, that is one message
+    assert text.count("bot sedang mati atau putus") == 2
     assert broker.sent == 0
 
 
@@ -260,10 +262,21 @@ def test_second_bot_with_an_empty_journal_does_not_double_the_order(scene, tmp_p
 
 
 def test_wide_spread(scene):
-    bot, broker, _, signal = scene(broker={"spread_bps": 30})
+    bot, broker, inbox, signal = scene(broker={"spread_bps": 30})
     go(bot, broker, signal.time + 2)
     assert broker.sent == 0
     assert bot.journal.signals(0, 1 << 40)[-1]["reason"] == "spread"
+    (text,) = inbox.containing("Sinyal tidak jadi entry")
+    assert "BTCUSD B" in text and "spread terlalu lebar" in text
+
+
+def test_a_signal_the_rules_skip_too_is_not_worth_a_message(scene, monkeypatch):
+    bot, broker, inbox, signal = scene()
+    monkeypatch.setattr("sal.runtime.bot.entry_problem", lambda engine, now: "near-close")
+    go(bot, broker, signal.time + 2)
+    assert broker.sent == 0
+    assert bot.journal.signals(0, 1 << 40)[-1]["reason"] == "near-close"
+    assert not inbox.containing("tidak jadi entry")
 
 
 # --- account

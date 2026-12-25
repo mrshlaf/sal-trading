@@ -1,11 +1,12 @@
 """The whole bot on recorded prices: it has to earn exactly what the backtest says, restarts included."""
 
 import json
+from dataclasses import replace
 
 import pytest
 from helpers import SPREAD_BPS, Inbox, btc_minutes, make_bot, make_config, ts
 
-from sal import reports
+from sal import reports, server_check
 from sal.backtest.run import backtest
 from sal.broker.replay import play
 from sal.core import clock
@@ -99,6 +100,61 @@ def test_reports_are_sent_on_time_and_once(played):
     ]
     assert len(inbox.containing("Rekap minggu")) == len(inbox.containing("Batas wajar mulai dinilai")) == 2
     assert len(inbox.containing("Rekap bulan 10-2026")) == 1
+
+
+def test_the_daily_report_lists_every_trade(played):
+    bot, _, inbox = played
+    lines = [line for text in inbox.containing("<b>Laporan") for line in text.splitlines() if line.startswith("• <b>")]
+    last_day = clock.trading_day(END) - 1  # the last report is about Friday
+    closed = [t for t in bot.journal.closed() if clock.trading_day(t.exit_time) <= last_day]
+    assert len(lines) == len(closed)
+    assert sum("kena SL" in line for line in lines) == sum(t.exit_reason == "stop" for t in closed) > 5
+    assert all("R, " in line and bot.cards.currency in line for line in lines)
+
+
+def test_evening_message_every_weekday(played):
+    _, _, inbox = played
+    texts = inbox.containing("Kabar malam")
+    assert len(texts) == 8
+    for text in texts:
+        assert "Bot: jalan" in text and "Yang ditunggu" in text and "Sisa batas rugi hari ini" in text
+        assert text.count("BTCUSD A ") == text.count("BTCUSD B ") == text.count("BTCUSD C ") == 1
+        assert "Server" not in text  # nobody looks after a server here
+    assert any("masih terbuka" in text for text in texts)
+    assert any("kena SL" in text for text in texts)
+
+
+def test_evening_message_comes_at_its_time(tmp_path):
+    evening = ts(2026, 11, 4, 15, 45)  # Wednesday 22:45 in Jakarta
+    bot, broker, inbox = make_bot(tmp_path, evening - 600, engines={"A": "trade", "C": "shadow"})
+    bot.journal.set("paused", True)
+    play(bot.step, broker, evening - 600, evening - 5)
+    assert not inbox.containing("Kabar malam")
+    play(bot.step, broker, evening - 5, evening + 1800)
+    (text,) = inbox.containing("Kabar malam")
+    assert "Belum ada entry hari ini." in text and "Bot: dijeda" in text
+    assert "BTCUSD A" in text and "BTCUSD C" not in text  # an engine that only watches does not enter
+
+
+def test_no_evening_message_in_the_weekend_or_when_switched_off(tmp_path):
+    saturday = ts(2026, 11, 7, 12)
+    bot, broker, inbox = make_bot(tmp_path / "a", saturday)
+    play(bot.step, broker, saturday, saturday + 8 * 3600)
+    assert not inbox.containing("Kabar malam")
+
+    config = make_config(tmp_path / "b")
+    config = replace(config, reports=replace(config.reports, evening=""))
+    bot, broker, inbox = make_bot(tmp_path / "b", ts(2026, 11, 4, 15), config=config)
+    play(bot.step, broker, ts(2026, 11, 4, 15), ts(2026, 11, 4, 17))
+    assert not inbox.containing("Kabar malam")
+
+
+def test_evening_message_tells_when_the_server_check_stopped(tmp_path):
+    evening = ts(2026, 11, 4, 15, 45)
+    bot, _, inbox = make_bot(tmp_path, evening)
+    server_check.save(tmp_path, evening - 2 * 3600, {})
+    bot.step()
+    assert "Pemeriksa server berhenti" in inbox.containing("Kabar malam")[0]
 
 
 def test_backup_and_heartbeat(played):

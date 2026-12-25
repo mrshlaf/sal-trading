@@ -6,9 +6,11 @@ import argparse
 import getpass
 import json
 import logging
+import os
 import signal
 import sys
 import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from secrets import randbelow
@@ -72,6 +74,11 @@ def _parser() -> argparse.ArgumentParser:
     page.add_argument("--login", action="store_true", help="minta sandi, untuk halaman yang dibuka lewat nginx")
     word = add("web-password", web_password, "buat sandi baru untuk halaman pantau")
     word.add_argument("--send", metavar="ALAMAT", help="kirim alamat dan sandi ke Telegram, bukan ke layar ini")
+    server = add("server-check", server_check_, "periksa server Linux tempat bot jalan, tanpa mengubah apa pun")
+    units, address = os.environ.get("SAL_UNITS", "").split(), os.environ.get("SAL_PAGE")
+    server.add_argument("--units", nargs="*", default=units, help="layanan yang harus hidup, bawaan: isi SAL_UNITS")
+    server.add_argument("--page", default=address, help="alamat halaman pantau, bawaan: isi SAL_PAGE")
+    server.add_argument("--send", action="store_true", help="kabari lewat Telegram kalau ada yang berubah")
 
     for name, work, text in (
         ("backtest", backtest_, "uji aturan pada data rekaman"),
@@ -133,6 +140,15 @@ def make_broker(config: Config, secrets: dict[str, str]) -> Broker:
 def make_api(secrets: dict[str, str]):
     token = secrets.get("TELEGRAM_TOKEN")
     return Api(token, secrets.get("SAL_CA_BUNDLE")) if token else None
+
+
+def owner_line(secrets: dict[str, str]) -> Callable[[str], object]:
+    """Sends one message to the owner, for commands that work apart from the running bot."""
+    api, owner = make_api(secrets), secrets.get("TELEGRAM_CHAT_ID")
+    if api is None or not owner:
+        raise ConfigError("Telegram belum diisi. Jalankan: sal telegram")
+    options = {"chat_id": int(owner), "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}}
+    return lambda text: api.call("sendMessage", text=text, **options)
 
 
 def make_messenger(secrets: dict[str, str]):
@@ -486,23 +502,37 @@ def dashboard(args) -> int:
 def web_password(args) -> int:
     from sal.dashboard.door import new_password
 
-    config, secrets = load_config(args.profile), load_secrets(args.profile)
-    api, owner = make_api(secrets), secrets.get("TELEGRAM_CHAT_ID")
-    if args.send and (api is None or not owner):
-        raise ConfigError("Telegram belum diisi. Jalankan: sal telegram")
-    password = new_password(config.folder / "web.json")
-    if not args.send:
+    config = load_config(args.profile)
+    tell = owner_line(load_secrets(args.profile)) if args.send else None
+    password = new_password(config.folder / "web.json")  # from here on the old one is worthless
+    if tell is None:
         print(f"Sandi baru: {password}\nSandi lama tidak berlaku lagi.")
         return 0
-    api.call(
-        "sendMessage",
-        chat_id=int(owner),
-        text=f"🌐 <b>Halaman bot</b> · {config.label}\n{args.send}\nSandi: <code>{password}</code>\n"
-        "Sekali masuk berlaku 30 hari. Halaman ini hanya bisa dilihat, tidak bisa mengubah bot.",
-        parse_mode="HTML",
-        link_preview_options={"is_disabled": True},
+    tell(
+        f"🌐 <b>Halaman bot</b> · {config.label}\n{args.send}\nSandi: <code>{password}</code>\n"
+        "Sekali masuk berlaku 30 hari. Halaman ini hanya bisa dilihat, tidak bisa mengubah bot."
     )
     print("Alamat dan sandi baru sudah dikirim ke Telegram.")
+    return 0
+
+
+def server_check_(args) -> int:
+    from sal import server_check
+    from sal.notify.cards import server_hello, server_news
+
+    config, now = load_config(args.profile), time.time()
+    found = server_check.look(config.folder, args.profile, args.units, args.page, now)
+    for name, problem in found.items():
+        print(f"{'GAGAL' if problem else 'OK':<6}{problem or name}")
+    if not args.send:
+        return int(any(found.values()))
+    before = server_check.load(config.folder)
+    broken, fixed, problems = server_check.news(found, before["problems"] if before else {}, now)
+    if before is None:
+        owner_line(load_secrets(args.profile))(server_hello(config.label, len(found)))
+    elif broken or fixed:
+        owner_line(load_secrets(args.profile))(server_news(config.label, broken, fixed))
+    server_check.save(config.folder, now, problems)  # after the message, so one that got lost is sent again
     return 0
 
 

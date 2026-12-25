@@ -51,6 +51,7 @@ class Period:
     missing: int
     extra: int
     slippage: list[float] = field(default_factory=list)  # entry slippage per trade, in R
+    stop_slips: list[float] = field(default_factory=list)  # how far behind the stop it was closed, in R
     gaps: list[float] = field(default_factory=list)  # real result minus paper result of the same trade, in R
     trades: list[TradeRow] = field(default_factory=list)
     verdicts: list[dict] = field(default_factory=list)  # what the AI said, with the result of the rules
@@ -83,7 +84,7 @@ def summarize(journal: Journal, first_day: int, last_day: int) -> Period:
         paper={key: (len(rs), sum(rs)) for key, rs in sorted(paper.items())},
         signals=len(signals),
         entered=sum(s["decision"] == "entered" for s in signals),
-        not_entered=dict(Counter(s["reason"] for s in signals if s["decision"] in ("skipped", "missed")).most_common()),
+        not_entered=not_entered(signals),
         equity_start=opening["equity"] if opening else None,
         equity_end=closing["equity"] if closing else None,
         max_drawdown=max((row["drawdown"] for row in during), default=0.0),
@@ -91,10 +92,16 @@ def summarize(journal: Journal, first_day: int, last_day: int) -> Period:
         missing=sum(c["missing"] for c in checks),
         extra=sum(c["extra"] for c in checks),
         slippage=[slip for trade in closed if (slip := entry_slippage(trade)) is not None],
+        stop_slips=[slip for trade in closed if (slip := stop_slippage(trade)) is not None],
         gaps=[real - paper_r for real, paper_r in pairs if real is not None and paper_r is not None],
         trades=closed,
         verdicts=journal.verdicts(start, end),
     )
+
+
+def not_entered(signals: list[dict]) -> dict[str, int]:
+    """Why signals did not become a trade, the most common reason first."""
+    return dict(Counter(s["reason"] for s in signals if s["decision"] in ("skipped", "missed")).most_common())
 
 
 def entry_slippage(trade: TradeRow) -> float | None:
@@ -102,6 +109,27 @@ def entry_slippage(trade: TradeRow) -> float | None:
     if trade.entry_price is None or not trade.distance:
         return None
     return (trade.entry_price - trade.wanted_price) * trade.side / trade.distance
+
+
+def stop_slippage(trade: TradeRow) -> float | None:
+    """How far behind its stop a position was closed, in R. None when the stop did not close it."""
+    if trade.exit_reason != "stop" or trade.exit_price is None or trade.entry_price is None:
+        return None
+    width = abs(trade.entry_price - trade.stop)
+    return (trade.stop - trade.exit_price) * trade.side / width if width else None
+
+
+# Result of a whole day in R -> how many days a month end there or lower. Engines A and B on BTCUSD, 2018-2026,
+# counted in research/golden/BTC.csv.gz.
+BAD_DAYS = ((-4.4, 0.08), (-3.9, 0.4), (-2.9, 2), (-1.9, 6), (-0.9, 10))
+
+
+def bad_days(trades: list[TradeRow]) -> float | None:
+    """Days per month with a result this bad or worse. None for a day that is not bad, or that had other engines."""
+    if any(t.symbol != "BTCUSD" or t.engine not in ("A", "B") for t in trades):
+        return None
+    r = sum(t.r or 0.0 for t in trades)
+    return next((days for limit, days in BAD_DAYS if r <= limit), None)
 
 
 def daily_rows(journal: Journal, first_day: int, last_day: int) -> list[tuple[int, Tally]]:

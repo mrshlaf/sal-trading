@@ -2,6 +2,21 @@
 
 Yang terbaru di atas. Semua tanggal WIB.
 
+## 25 Desember 2026: pantauan pindah ke VPS
+
+- **Baru:** 🩺 pantauan server. Tiap 10 menit VPS memeriksa bot, semua layanan, halaman pantau dan sertifikatnya, disk, memori, jam, dan cadangan jurnal, lalu mengabari kalau ada yang rusak atau sudah beres. Tidak butuh komputer di rumah. Cara pasang di [OPERASI.md](OPERASI.md#pantauan-server).
+- **Baru:** 🌙 Kabar malam, hari kerja jam 22.45 WIB: entry hari ini, yang sedang ditunggu, sisa batas rugi, dan keadaan server. Diatur dengan `evening` di bagian `[reports]`, `""` untuk mematikan.
+- **Baru:** ⏭️ pesan dengan alasannya kalau ada sinyal yang tidak jadi entry, misalnya karena spread melebar atau bot sedang mati.
+- **Laporan harian** sekarang memuat setiap trade: jam, hasil, sempat untung berapa, dan selip SL. Kalau harinya buruk, tertulis seberapa sering hari seburuk itu muncul di data lama.
+- **Selip SL** diukur di kartu tutup dan di laporan.
+- **Perintah baru:** `sal server-check`.
+- Aturan mesin A, B, dan C, SL, lot, dan jam tutup tidak berubah.
+
+## 25 Desember 2026: riset scalping
+
+- 592 cara scalping 5 sampai 60 menit diuji di BTC, ETH, emas, dan Nasdaq. Tidak ada yang lulus, jadi strateginya tidak berubah. Hasilnya di [RISET.md bagian 10](RISET.md#10-scalping).
+- **Skrip baru:** `research/scalping.py` dan `research/holding.py`.
+
 ## 24 Desember 2026: halaman pantau dari HP
 
 - **Baru:** halaman pantau bisa dibuka dari luar lewat HTTPS dan sandi. Cara pasang di [OPERASI.md bagian 7](OPERASI.md#7-halaman-pantau).

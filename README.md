@@ -5,7 +5,7 @@
 Bot trading MetaTrader 5 yang ditulis dari nol. Strateginya: **tembus SNR** digabung **momentum sesi New York** di Bitcoin.
 Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun demo dulu sebelum boleh memakai uang asli.
 
-**Status 24 Desember 2026:** kode dan tes selesai, dan bot berjalan di VPS. Tahap demo di PLAN.md dilewati atas keputusan pemilik, jadi eksekusi dan slip order asli masih dalam pembuktian dengan modal kecil. Di repo ini profil uang asli tetap terkunci.
+**Status 25 Desember 2026:** kode dan tes selesai, dan bot berjalan di VPS sejak 24 Desember. Tahap demo di PLAN.md dilewati atas keputusan pemilik, jadi eksekusi dan slip order asli masih dalam pembuktian dengan modal kecil. Di repo ini profil uang asli tetap terkunci.
 
 | Mesin | Kapan entry | Profil demo | Profil uang asli |
 |---|---|---|---|
@@ -47,9 +47,9 @@ Panduan lengkap, termasuk cara membuat akun demo dan memasang di VPS, ada di [do
 | 🟢 Buka Kunci, 🔄 Reset Risk | `sal resume` | buka entry lagi, atau hitung ulang rem risiko dari nol |
 | `/jeda` | `sal pause` | kunci entry saja, posisi tetap dijaga |
 
-Tanpa diminta, bot mengirim laporan harian jam 06.00 WIB, rekap mingguan dan bulanan, kabar setiap posisi dibuka dan ditutup, dan peringatan kalau ada yang rusak atau hasilnya sudah di luar batas wajar.
+Tanpa diminta, bot mengirim laporan harian jam 06.00 WIB, kabar malam jam 22.45, rekap mingguan dan bulanan, kabar setiap posisi dibuka dan ditutup, alasan kalau ada sinyal yang batal, dan peringatan kalau ada yang rusak atau hasilnya sudah di luar batas wajar. Di VPS, [pemeriksa terpisah](docs/OPERASI.md#pantauan-server) juga menjaga servernya.
 
-Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` ([halaman pantau](docs/OPERASI.md#7-halaman-pantau), bisa juga dari HP), `sal download`, `sal backtest`, `sal rehearse`.
+Perintah terminal lain: `sal census` (tabel biaya spread), `sal dashboard` ([halaman pantau](docs/OPERASI.md#7-halaman-pantau), bisa juga dari HP), `sal server-check` (keadaan VPS), `sal download`, `sal backtest`, `sal rehearse`.
 
 ## Isi repo
 

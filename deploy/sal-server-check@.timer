@@ -1,0 +1,9 @@
+[Unit]
+Description=Periksa server sal-trading (%i) tiap 10 menit
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

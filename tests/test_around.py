@@ -16,7 +16,7 @@ from sal.broker.replay import play
 from sal.config import ConfigError, clock_minutes, load_config, load_secrets, parse_config, save_secrets
 from sal.core import clock
 from sal.notify.cards import EXITS, REASONS, Cards, duration, num, signed
-from sal.runtime.journal import Journal
+from sal.runtime.journal import Journal, TradeRow
 from sal.runtime.lock import AlreadyRunning, SingleInstance
 from sal.runtime.logs import archive_errors, last_errors, setup_logging
 
@@ -53,6 +53,7 @@ def test_shipped_profiles():
         ({"risk": {"max_drawdown_pct": 60}}, "max_drawdown_pct"),
         ({"typo": 1}, "typo"),
         ({"reports": {"daily": "6 pagi"}}, "Jam"),
+        ({"reports": {"evening": "malam"}}, "Jam"),
         ({"idr_rate": 0}, "idr_rate"),
     ],
 )
@@ -334,6 +335,39 @@ def journal_with(tmp_path, results, first_start):
         )
         journal.update(number, status="closed", exit_time=noon, profit=5 * r, r=r)
     return journal
+
+
+def lost_trade(**values) -> TradeRow:
+    """The first real trade: it was 1.28R ahead, and its stop was filled 88.73 points too low."""
+    row = {
+        **{"id": 1, "signal_id": 1, "tag": "sal-A", "symbol": "BTCUSD", "engine": "A", "trigger": "session-move"},
+        **{"side": 1, "lots": 0.01, "status": "closed", "created_at": ts(2026, 12, 24, 15), "flat_at": 0},
+        **{"wanted_price": 49_048.11, "stop": 48_374.02, "distance": 669.0, "spread": 5.0, "risk": 6.74, "ticket": 7},
+        **{"entry_time": ts(2026, 12, 24, 15), "entry_price": 49_048.11, "closing": "", "note": ""},
+        **{"exit_time": ts(2026, 12, 24, 19, 8), "exit_price": 48_285.29, "exit_reason": "stop"},
+        **{"profit": -7.63, "costs": 0.0, "r": -1.13, "best_r": 1.28, "worst_r": -1.13},
+    }
+    return TradeRow(**{**row, **values})
+
+
+def test_a_stop_that_was_filled_too_late():
+    cards, late = Cards("LIVE", "USC"), lost_trade()
+    assert reports.stop_slippage(late) == pytest.approx(0.1316, abs=1e-4)
+    assert reports.stop_slippage(lost_trade(side=-1, entry_price=48_000.0, exit_price=48_400.0)) > 0
+    assert "Selip SL" in cards.closed(late, reports.Tally())
+    assert cards.trade_line(late) == (
+        "• <b>A beli</b> 22.00–02.08: -1,13R, -7,63 USC (kena SL, sempat +1,28R, selip SL 0,13R)"
+    )
+    exact, by_clock = lost_trade(exit_price=48_374.02), lost_trade(exit_reason="time")
+    assert reports.stop_slippage(exact) == 0 and reports.stop_slippage(by_clock) is None
+    assert "Selip" not in cards.closed(exact, reports.Tally()) + cards.trade_line(exact) + cards.trade_line(by_clock)
+
+
+def test_how_often_a_day_is_this_bad():
+    assert reports.bad_days([lost_trade(r=-1.13), lost_trade(engine="B", r=-1.0)]) == 6
+    assert reports.bad_days([lost_trade(r=-4.0)]) == 0.4
+    assert reports.bad_days([lost_trade(r=-0.5)]) is None
+    assert reports.bad_days([lost_trade(r=-3.0, engine="C")]) is None  # the table is about A and B only
 
 
 @pytest.mark.parametrize(

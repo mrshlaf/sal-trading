@@ -1,0 +1,23 @@
+# Pemeriksa server: layanan, bot, halaman pantau dan sertifikatnya, disk, memori, jam, cadangan jurnal.
+# Hanya membaca. Kalau ada yang rusak, lapor ke Telegram. Nama instance = profil: sal-server-check@live
+# Daftar layanan dan alamat halaman diisi di VPS saja, dengan: sudo systemctl edit sal-server-check@live.service
+[Unit]
+Description=Periksa server sal-trading (%i)
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sal-trading
+Environment=SAL_UNITS=sal-trading@%i
+ExecStart=/usr/bin/python3 -m sal.cli server-check --profile %i --send
+TimeoutStartSec=5min
+UMask=0077
+# Dari semua file pengguna, hanya folder runtime yang bisa ditulisi. .env.%i dibaca untuk token Telegram.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/sal-trading/runtime
+InaccessiblePaths=-/home/ubuntu/.ssh
