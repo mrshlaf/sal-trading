@@ -1,0 +1,10 @@
+buku,r_per_tahun,turun_terdalam,r_12_bulan,korelasi_dengan_AB
+"A dan B, bot sekarang",121.236,33.73,78.801,1.0
+"B saja, SNR tembus",77.878,32.257,51.364,0.879
+"pantulan M15, TP 0.3R",-15.45,147.605,-27.215,-0.126
+"pantulan M15, TP 0.5R",-25.6,239.628,-39.428,-0.129
+"pantulan M15, TP 1.0R",-36.727,333.136,-40.833,-0.122
+"retest M5, TP 0.5R (mesin D)",7.194,9.774,12.276,0.133
+"A, B, dan mesin D",128.43,33.388,91.077,0.997
+"retest M5, jam tutup",46.659,45.216,76.512,0.554
+"A, B, dan retest M5 jam tutup",167.895,67.968,155.313,0.934

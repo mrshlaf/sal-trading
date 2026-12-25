@@ -104,6 +104,7 @@ Jangan terlalu senang: dalam masa itu BTC jatuh dari sekitar $82.000 ke $47.000.
 | Forex dan perak | spread memakan 14–33% dari ATR M15 |
 | Turun ke M5 | biaya relatif membesar, hasil habis |
 | Scalping, pegang 5 sampai 60 menit | 592 kombinasi di empat pasar, tidak satu pun lulus. Lihat [bagian 10](#10-scalping) |
+| SNR pantulan dengan klaim cepat | 810 kombinasi, tidak satu pun lulus. Sering menang, tapi tetap rugi. Lihat [bagian 11](#11-snr-saja-dan-klaim-cepat) |
 | Tren harian di 17 pasar | habis dimakan swap |
 | Patokan sesi London dan Tokyo | tidak lebih baik dari kebetulan |
 | TP 1R dan 2R | lihat [tabel cara keluar](STRATEGI.md#kenapa-tidak-ada-tp) |
@@ -171,17 +172,75 @@ Entry bot sendiri memberi jawaban yang sama. `research/holding.py` menutup 5.488
 
 Jadi keputusan yang cepat tidak masalah, tapi keuntungannya datang dari posisi yang dibiarkan jalan berjam-jam.
 
-## 11. Antrean
+## 11. SNR saja dan klaim cepat
+
+Diuji 25 Desember 2026 dengan `research/snr_claim.py`. Idenya dari pemilik: fokus di SNR, langsung masuk saat levelnya bagus dan harga mau balik, lalu klaim begitu sudah untung. Syarat lulusnya ditulis sebelum hasilnya dilihat.
+
+Ada 1.134 kombinasi: tiga jenis level (biasa, yang sudah pernah menahan, dan swing H4), tujuh cara masuk, dua jarak SL, sembilan cara klaim, dan tiga saringan tren. Hasil di BTC setelah biaya:
+
+| Cara masuk | Kombinasi yang untung | t terbaik, butuh 3,5 |
+|---|---|---|
+| Order menunggu tepat di level | 0 dari 162 | −0,5 |
+| Candle ditolak level, M15 | 0 dari 162 | −0,5 |
+| Candle ditolak level, M5 | 1 dari 162 | 0,3 |
+| Ditolak, lalu menunggu konfirmasi, M5 | 7 dari 162 | 1,0 |
+| Ditolak, lalu menunggu konfirmasi, M15 | 45 dari 162 | 1,7 |
+| **Level ditembus, harga balik ke situ, lalu ditolak**, M15 | 144 dari 162 | 2,2 |
+| **Level ditembus, harga balik ke situ, lalu ditolak**, M5 | 156 dari 162 | **3,9** |
+
+### Kenapa sering menang tapi rugi
+
+Ini ide aslinya: candle M15 ditolak level, langsung masuk, lalu klaim.
+
+| Klaim di | Menang | Rata-rata per trade di BTC | Sembilan koin lain, sebelum biaya |
+|---|---|---|---|
+| 0,3R | 73% | −0,045R | −0,012R |
+| 0,5R | 61% | −0,078R | −0,014R |
+| 1R | 44% | −0,120R | −0,029R |
+
+Klaim di 0,3R berarti satu SL menghapus lebih dari tiga kali menang, jadi butuh menang 77% hanya untuk impas. Di koin lain pantulan ini rugi bahkan sebelum biaya dihitung, jadi masalahnya bukan spread.
+
+### Satu yang lulus
+
+Level biasa yang ditembus, harga balik ke level itu di M5 lalu ditolak, ikut arah tembusannya, SL dua kali lebih jauh, klaim di 0,5R, dan hanya saat EMA50 dan EMA200 di H1 berdekatan. Aturan persisnya di [STRATEGI.md](STRATEGI.md#mesin-d-retest-snr-dicatat-saja).
+
+| | BTC, setelah biaya | Sembilan koin lain, sebelum biaya |
+|---|---|---|
+| Trade | 708 | 5.981 |
+| Menang | 69% | 66% |
+| Rata-rata per trade | +0,090R | +0,040R |
+| t | 3,9 | 4,4 |
+| Untung di | 9 dari 9 tahun | 9 dari 9 koin |
+
+Jangan terlalu senang. Kombinasi ini dipilih dari 1.134, dan di koin lain keunggulannya kurang dari separuh. Harapan yang wajar ada di antara 0,04R dan 0,09R per trade, dengan sekitar 1,5 trade seminggu.
+
+### Kalau bot hanya memakai SNR
+
+| Yang dijalankan | R per tahun | Penurunan terdalam | 12 bulan terakhir |
+|---|---|---|---|
+| **A dan B, bot sekarang** | **+121** | 34R | +79R |
+| B saja, SNR tembus | +78 | 32R | +51R |
+| Pantulan M15, klaim 0,3R | −15 | 148R | −27R |
+| Retest M5, klaim 0,5R | +7 | 10R | +12R |
+| A, B, dan retest M5 klaim 0,5R | +128 | 33R | +91R |
+
+Mesin B sudah merupakan mesin SNR. Mematikan A supaya bot fokus di SNR membuang sepertiga hasilnya, sementara penurunan terdalamnya hampir sama. Retest dengan klaim cepat hanya cocok sebagai tambahan kecil, jadi sesuai aturan ia dicatat dulu tanpa uang sebagai mesin D.
+
+Retest yang ditahan sampai jam tutup paling dekat dengan lulus: +0,182R per trade, tapi t 3,4 dari syarat 3,5. Hasilnya sering searah dengan A dan B (korelasi 0,55), dan kalau digabung, penurunan terdalam naik dari 34R menjadi 68R.
+
+## 12. Antrean
 
 | Ide | Keadaan |
 |---|---|
 | Ikut lonjakan 5 menit di BTC, pegang satu jam | t 2,2 dari syarat 3. Uji lagi kalau datanya bertambah, dengan aturan yang sama persis |
 | ETH uang asli | menunggu spread di bawah 4 per 10.000 harga |
 | Mesin C uang asli | menunggu 6 bulan hasil hitungan yang positif |
+| Mesin D uang asli | dicatat sejak 25 Desember 2026. Syaratnya di [PLAN.md bagian 9](PLAN.md#9-tahap) |
+| Retest M5 ditahan sampai jam tutup | t 3,4 dari syarat 3,5. Uji lagi kalau datanya bertambah, dengan aturan yang sama persis |
 | Beli saat indeks AS turun beberapa hari | menang 71%, t 3,3, tapi butuh modal sekitar 10.600 USC, dan pada tujuh indeks sekaligus sedikit di bawah syarat lulus |
 | Emas, sesi New York | butuh sekitar 3.640 USC, dan harus lulus ulang dengan aturan mesin A yang sekarang |
 
-## 12. Mengulang sendiri
+## 13. Mengulang sendiri
 
 ```
 .venv\Scripts\python -m pip install -e ".[research,dev]"
@@ -203,6 +262,10 @@ rem tabel modal, simulasi 12 bulan, dan garis berhenti
 rem scalping, dan entry bot yang ditutup menurut jam
 .venv\Scripts\python research\scalping.py BTC
 .venv\Scripts\python research\holding.py
+
+rem SNR saja dengan klaim cepat, lalu perbandingannya dengan mesin A dan B
+.venv\Scripts\python research\snr_claim.py BTC
+.venv\Scripts\python research\snr_claim.py BUKU
 ```
 
 Angka `sal backtest` sedikit berbeda dari tabel di atas karena ikut menghitung Januari 2018.
