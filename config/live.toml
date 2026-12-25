@@ -14,6 +14,7 @@ suffixes = ["c", "m", ""]
 A = "trade"
 B = "trade"
 C = "shadow"      # rugi 12 bulan terakhir, jadi dicatat dulu
+D = "shadow"      # hanya bisa dicatat, tidak bisa order
 
 [symbols.ETHUSD]   # spread ETH masih terlalu mahal untuk uang asli
 A = "shadow"

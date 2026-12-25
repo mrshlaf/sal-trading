@@ -11,6 +11,7 @@ suffixes = ["c", "m", ""]
 A = "trade"
 B = "trade"
 C = "trade"
+D = "shadow"
 
 [symbols.ETHUSD]
 A = "trade"

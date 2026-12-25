@@ -29,7 +29,7 @@ MINIMAL = {"account": "demo", "symbols": {"BTCUSD": {"A": "trade"}}}
 def test_shipped_profiles():
     demo, live = load_config("demo"), load_config("live")
     assert not demo.live
-    assert {mode for engines in demo.symbols.values() for mode in engines.values()} == {"trade"}
+    assert {e: m for engines in demo.symbols.values() for e, m in engines.items() if m != "trade"} == {"D": "shadow"}
     assert live.live
     assert not live.armed
     assert [(s, e) for s, engines in live.symbols.items() for e, m in engines.items() if m == "trade"] == [
@@ -45,7 +45,8 @@ def test_shipped_profiles():
     [
         ({"account": "real"}, "account"),
         ({"symbols": {}}, "simbol"),
-        ({"symbols": {"BTCUSD": {"D": "trade"}}}, "tidak dikenal"),
+        ({"symbols": {"BTCUSD": {"X": "trade"}}}, "tidak dikenal"),
+        ({"symbols": {"BTCUSD": {"D": "trade"}}}, "belum boleh order"),
         ({"symbols": {"BTCUSD": {"A": "on"}}}, "tidak dikenal"),
         ({"risk": {"risk_per_trade_pct": 3.5}}, "risk_per_trade_pct"),
         ({"risk": {"risk_per_trade_pct": "0.35"}}, "angka"),

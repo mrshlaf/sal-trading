@@ -1,8 +1,10 @@
-"""The three signal engines. Input: finished M15 bars, one at a time. Output: signals.
+"""The signal engines that trade. Input: finished M15 bars, one at a time. Output: signals.
 
 A  New York session: break of the 09:30-10:00 range, or an unusually large move since 09:30
 B  break of a support/resistance level
 C  EMA9 crossing EMA21 (practice and shadow only until it has proven itself)
+
+Engine D looks at M5, is only ever recorded, and lives in sal/core/retest.py.
 
 docs/STRATEGI.md explains every rule in words. tests/test_backtest.py fails if a rule here changes.
 """
@@ -17,13 +19,16 @@ from sal.core.bars import Bar
 from sal.core.indicators import Atr, Ema
 from sal.core.levels import BREAK_BUFFER, LevelBook
 
-ENGINES = ("A", "B", "C")
-ENGINE_NAMES = {"A": "Sesi New York", "B": "Tembus SNR", "C": "Silang EMA"}
+ENGINES = ("A", "B", "C", "D")
+RECORD_ONLY = ("D",)  # may not send orders; the morning replay works out what it would have done
+TARGETS = {"D": 0.5}  # x risk, where the profit is taken. The other engines never take it early
+ENGINE_NAMES = {"A": "Sesi New York", "B": "Tembus SNR", "C": "Silang EMA", "D": "Retest SNR"}
 TRIGGER_NAMES = {
     "opening-range": "tembus range pembukaan",
     "session-move": "momentum sesi",
     "level-break": "tembus level",
     "ema-cross": "EMA9 memotong EMA21",
+    "level-retest": "balik ke level yang sudah tembus",
 }
 
 WARMUP_BARS = 852  # M15 bars needed before the first signal counts

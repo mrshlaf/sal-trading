@@ -35,11 +35,11 @@ Enam gaya diuji di BTC dengan aturan keluar dan biaya yang sama. Kolom stres mem
 | **SNR tembus** | +0,307R | +0,197R | +0,172R | **mesin B** |
 | **Sesi New York** | +0,102R | +0,178R | +0,105R | **mesin A** |
 | Enam indikator tren | +0,179R | +0,122R | +0,114R | satu wakil, mesin C, demo dulu |
-| SNR retest | +0,128R | +0,096R | +0,076R | kalah dari tembus |
+| SNR retest | +0,128R | +0,096R | +0,076R | kalah dari tembus. Versi klaim cepatnya dicatat sebagai mesin D |
 | SNR pantulan | +0,064R | −0,106R | −0,050R | ditolak |
 | Bollinger + RSI (balik arah) | −0,119R | −0,066R | −0,090R | ditolak |
 
-Yang untung semuanya mengikuti arah, yang rugi semuanya melawan arah. SNR pantulan dengan TP 2R bahkan lebih buruk lagi: −0,111R per trade.
+Yang untung semuanya mengikuti arah, yang rugi semuanya melawan arah. SNR pantulan dengan TP 2R bahkan lebih buruk lagi: −0,111R per trade. Klaim yang lebih cepat juga tidak menolong: di 0,3R bot menang 73% tapi tetap rugi ([RISET.md bagian 11](RISET.md#11-snr-saja-dan-klaim-cepat)).
 
 **Kenapa tidak semuanya dinyalakan?** Mesin C menambah entry, tapi 12 bulan terakhir ia rugi 10,9R, dan drawdown terdalam naik dari 12% menjadi 24%. Jadi ia harus membuktikan diri dulu di demo.
 
@@ -63,6 +63,7 @@ Bukti lengkap, termasuk semua yang gagal, ada di [RISET.md](RISET.md). Aturan pe
 | BTCUSD | A Sesi New York | order | order | untung di 9 dari 9 tahun |
 | BTCUSD | B Tembus SNR | order | order | untung di 9 dari 9 tahun |
 | BTCUSD | C Silang EMA | order | dicatat saja | rugi 12 bulan terakhir |
+| BTCUSD | D Retest SNR | dicatat saja | dicatat saja | baru lulus uji 25 Desember 2026, dan hanya sekitar 1,5 trade seminggu |
 | ETHUSD | A, B, C | order | dicatat saja | spread $1 terlalu mahal selama ETH di bawah sekitar $2.500 |
 
 Mesin yang hanya dicatat tetap dihitung hasilnya setiap hari, jadi buktinya terkumpul tanpa mempertaruhkan uang.
@@ -80,7 +81,7 @@ Buku uang asli (A dan B di BTC) rata-rata **2,4 entry per hari kerja**:
 Dengan modal kecil jumlahnya berkurang, karena lot 0,01 kadang masih terlalu besar. Di bawah 1.200 USC sebagian sinyal harus dilewati (lihat [bagian 5](#5-harapan-yang-masuk-akal)).
 
 **Cara menambah entry yang boleh:** meloloskan mesin C, menunggu spread ETH turun di bawah 4 per 10.000 harga, atau menambah emas saat modal cukup.
-**Yang tidak boleh:** turun ke M5 atau entry akhir pekan, karena keduanya sudah diuji dan menurunkan hasil. Juga melonggarkan batas spread atau mempersempit SL, karena biaya jadi memakan porsi lebih besar dari setiap trade.
+**Yang tidak boleh:** memindahkan mesin A, B, dan C ke M5 atau entry akhir pekan, karena keduanya sudah diuji dan menurunkan hasil. Juga melonggarkan batas spread atau mempersempit SL, karena biaya jadi memakan porsi lebih besar dari setiap trade.
 
 ## 5. Harapan yang masuk akal
 
@@ -245,6 +246,8 @@ Syarat lulus demo, semuanya bisa dibaca dari laporan bot:
 - [ ] "Masih wajar?" di rekap mingguan tidak pernah berbunyi 🚨 berhenti
 
 Mesin C boleh naik ke uang asli kalau hasil hitungannya positif selama 6 bulan sejak sekarang. ETH boleh naik kalau spread-nya di bawah 4 per 10.000 harga dan hasil demonya sejalan dengan hitungan.
+
+Mesin D boleh naik ke uang asli setelah dicatat minimal 3 bulan **dan** 20 trade, kalau jumlahnya masih di atas −3R. Di bawah −5R ia dibuang. Dua puluh trade terlalu sedikit untuk membuktikan untung, karena dari hitungan lama pun seperempatnya berakhir minus. Masa ini gunanya memastikan harga broker memberi hasil yang sejalan dengan risetnya. Sebelum naik, bot juga harus bisa membaca M5 langsung dan memasang TP di broker.
 
 ## 10. Kapan harus berhenti
 

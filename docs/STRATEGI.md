@@ -1,6 +1,6 @@
 # Strategi
 
-Dokumen ini adalah aturan lengkap. Kode di `sal/core/` dan mesin pembanding di `research/reference_engine.py` ditulis terpisah dari dokumen ini, dan keduanya harus menghasilkan trade yang sama persis.
+Dokumen ini adalah aturan lengkap. Kode di `sal/core/` dan mesin pembanding di `research/` ditulis terpisah dari dokumen ini, dan keduanya harus menghasilkan trade yang sama persis.
 
 ## Istilah
 
@@ -25,10 +25,10 @@ Jam New York berikutnya maju pada 14 Maret 2027 dan mundur pada 7 November 2027.
 
 1. Sinyal hanya dilihat saat candle M15 **selesai**. Order dikirim sekitar dua detik sesudahnya.
 2. SL dikirim bersama order, jadi tidak pernah ada posisi tanpa SL.
-3. Keluar hanya lewat dua cara: SL kena, atau jam 15.59 New York. Tidak ada TP, geser SL ke modal, trailing, atau tutup sebagian.
+3. Keluar hanya lewat dua cara: SL kena, atau jam 15.59 New York. Tidak ada TP, geser SL ke modal, trailing, atau tutup sebagian. Satu-satunya pengecualian adalah mesin D, yang memang tidak memakai uang.
 4. Satu mesin hanya boleh punya satu posisi per simbol. Sinyal baru selama itu dilewati.
 5. Tidak ada entry kalau jam tutup kurang dari 30 menit lagi.
-6. Mesin B dan C libur dari Jumat sore sampai Minggu sore New York, dan tidak entry antara 15.00 dan 18.30 New York. Mesin A hanya jalan Senin sampai Jumat.
+6. Mesin B, C, dan D libur dari Jumat sore sampai Minggu sore New York, dan tidak entry antara 15.00 dan 18.30 New York. Mesin A hanya jalan Senin sampai Jumat.
 7. Tidak ada martingale, averaging, grid, atau menambah lot setelah rugi.
 
 - Di profil uang asli, sinyal yang sudah lolos semua aturan ditanyakan dulu ke [AI](AI.md). AI hanya bisa setuju atau menolak. SL, lot, dan jam tutup selalu dari aturan di halaman ini.
@@ -63,6 +63,21 @@ SL diletakkan 0,25× ATR H1 di belakang level, dan tidak lebih dekat dari 1,5× 
 Beli saat EMA9 memotong EMA21 ke atas di M15, jual saat memotong ke bawah. SL 2× ATR M15.
 
 Mesin ini untung di 8 dari 9 tahun, tapi **rugi 12 bulan terakhir** (−10,9R). Karena itu di profil uang asli ia hanya dicatat, sedangkan di demo tetap jalan.
+
+## Mesin D: retest SNR (dicatat saja)
+
+Idenya: level yang sudah tembus sering didatangi sekali lagi dari sisi sebaliknya. Kalau harga ditolak di situ, ikuti arah tembusannya dan ambil untungnya cepat.
+
+Levelnya sama dengan mesin B, tapi semuanya dilihat di M5:
+
+1. M5 tutup melewati level lebih dari 0,10× ATR H1. Itu tembusannya.
+2. Mulai candle kedua sesudahnya, paling lama satu hari, tunggu candle yang kembali ke level (paling jauh 0,10× ATR H1) tapi tutup lagi di sisi tembusan, di 40% ujung candle yang menjauhi level. Hanya kedatangan pertama yang dihitung.
+3. Kalau sebelum itu M5 tutup lebih dari 0,30× ATR H1 di sisi yang salah, tembusannya dianggap gagal.
+4. Sinyalnya hanya berlaku kalau pasar sedang datar, yaitu jarak EMA50 dan EMA200 di H1 kurang dari 1× ATR H1.
+
+Jarak SL dihitung dari penutupan candle ke level, atau ke ekor candle kalau ekornya lebih jauh, ditambah 0,25× ATR M15. Paling sedikit 1,5× ATR M15, dan sinyalnya dilewati kalau mencapai 3× ATR H1. Hasilnya lalu **dikali dua**. Untung diambil di **0,5R**. Jam tutup, hari libur, dan jeda entry sama dengan mesin B.
+
+Mesin ini tidak bisa mengirim order. Tiap pagi bot menghitung dari harga M1 broker apa yang akan terjadi, dan hasilnya masuk ke kolom hitungan di laporan. Trade-nya sedikit, sekitar 1,5 seminggu dan bisa kosong berminggu-minggu saat pasar sedang tren. Buktinya di [RISET.md bagian 11](RISET.md#11-snr-saja-dan-klaim-cepat), syarat naik ke uang asli di [PLAN.md bagian 9](PLAN.md#9-tahap).
 
 ## Ukuran lot dan rem
 

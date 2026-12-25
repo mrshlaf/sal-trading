@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from sal import __version__, reports, server_check
+from sal.backtest.run import Trade
 from sal.backtest.simulate import SLIPPAGE
 from sal.broker.base import (
     ENGINE_OF_MAGIC,
@@ -37,7 +38,7 @@ from sal.notify.cards import Cards, day_text, duration, engine_modes, percent, s
 from sal.notify.telegram import Messenger
 from sal.runtime.advisor import MIN_BARS, RESERVE, TRIES, Advisor, Verdict, facts
 from sal.runtime.commands import Commands
-from sal.runtime.daycheck import compare, replay_day
+from sal.runtime.daycheck import compare, replay_day, replay_retests
 from sal.runtime.journal import Journal, TradeRow
 
 log = logging.getLogger("sal.bot")
@@ -727,6 +728,8 @@ class Bot:
     def _check_day(self, symbol: str, modes: dict[str, str], day: int, now: int) -> None:
         signals, trades = replay_day(self.broker, symbol, day, now)
         engines = {engine for engine, mode in modes.items() if mode != "off"}
+        if "D" in engines:
+            trades += self._retests(symbol, day, now)
         self.journal.save_paper(day, symbol, [t for t in trades if t.engine in engines])
         start, end = clock.trading_day_start(day), clock.trading_day_start(day + 1)
         recorded = [s for s in self.journal.signals(start, end) if s["symbol"] == symbol]
@@ -734,6 +737,16 @@ class Bot:
         self.journal.save_check(day, symbol, matched, missing, extra)
         if missing or extra:
             log.warning("%s %s: sinyal kurang %s, sinyal lebih %s", symbol, day_text(day), missing, extra)
+
+    def _retests(self, symbol: str, day: int, now: int) -> list[Trade]:
+        """Engine D never touches money, so trouble with it may not hold up the report."""
+        try:
+            return replay_retests(self.broker, symbol, day, now)
+        except Exception as error:
+            if isinstance(error, BrokerError) and self._report_tries + 1 < REPORT_TRIES:
+                raise  # the terminal may still be fetching old prices, so the whole report waits a minute
+            self.problem("catatan mesin D", error, now)
+            return []
 
     def _send_reports(self, last: int, day: int) -> None:
         period = reports.summarize(self.journal, day, day)

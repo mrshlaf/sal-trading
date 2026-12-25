@@ -2,6 +2,15 @@
 
 Yang terbaru di atas. Semua tanggal WIB.
 
+## 25 Desember 2026: mesin D, retest SNR, dicatat saja
+
+- **Baru:** mesin D. Kalau level SNR sudah tembus, harga balik ke situ, lalu ditolak, ia ikut arah tembusannya dan mengambil untung di 0,5R. Aturannya di [STRATEGI.md](STRATEGI.md#mesin-d-retest-snr-dicatat-saja).
+- **Tidak memakai uang.** Tiap pagi bot menghitung hasilnya dari harga broker, dan angkanya muncul di kolom hitungan laporan harian. Config menolak `D = "trade"`, dan bot tidak punya jalan untuk mengirim order mesin ini.
+- **Dari mana asalnya:** ide "fokus SNR, masuk saat harga mau balik, klaim cepat" diuji dalam 1.134 versi. Versi aslinya rugi, satu versi yang mirip lulus. Hasilnya di [RISET.md bagian 11](RISET.md#11-snr-saja-dan-klaim-cepat).
+- Kalau hitungan mesin D gagal, laporan tentang uang asli tetap dikirim.
+- **Skrip baru:** `research/snr_claim.py`.
+- Aturan mesin A, B, dan C, SL, lot, dan jam tutup tidak berubah.
+
 ## 25 Desember 2026: pantauan pindah ke VPS
 
 - **Baru:** 🩺 pantauan server. Tiap 10 menit VPS memeriksa bot, semua layanan, halaman pantau dan sertifikatnya, disk, memori, jam, dan cadangan jurnal, lalu mengabari kalau ada yang rusak atau sudah beres. Tidak butuh komputer di rumah. Cara pasang di [OPERASI.md](OPERASI.md#pantauan-server).

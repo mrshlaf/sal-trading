@@ -5,11 +5,12 @@ Bukti di balik strategi. Penjelasannya ada di [docs/RISET.md](../docs/RISET.md).
 | File | Isinya |
 |---|---|
 | `reference_engine.py` | aturan strategi yang ditulis kedua kalinya, terpisah dari `sal/`. Dipakai sebagai pembanding |
-| `check_parity.py` | membandingkan mesin bot dengan pembanding selama 9 tahun, trade demi trade |
+| `check_parity.py` | membandingkan mesin bot dengan pembanding selama 9 tahun, trade demi trade. Pembanding mesin D adalah `snr_claim.py` |
 | `money.py` | tabel modal, simulasi 12 bulan, dan garis berhenti. Hanya butuh folder `golden/` |
 | `harian.py` | sebaran untung dan rugi per hari, minggu, dan bulan untuk modal dan risiko tertentu |
 | `scalping.py` | uji ide scalping 5 sampai 60 menit, dengan syarat lulus yang ditulis sebelum hasilnya dilihat |
 | `holding.py` | hasil entry bot sendiri kalau ditutup sesudah 15 menit sampai 8 jam |
+| `snr_claim.py` | uji ide "SNR saja, klaim cepat": pantulan, konfirmasi, dan retest, dengan syarat lulus yang ditulis sebelum hasilnya dilihat |
 | `ai_check.py` | menanyakan sinyal lama ke AI dan membandingkan jawabannya dengan hasil menurut aturan. Memakai saldo NusaGate |
 | `golden/` | semua trade hasil mesin pembanding, 9.811 di BTC dan 9.755 di ETH |
 | `results/` | tabel hasil yang dikutip di dokumen |
@@ -28,6 +29,9 @@ Isi `results/`:
 | `harian_821_0.5.csv`, `harian_821_1.csv` | hasil `harian.py` untuk modal 821 USC, dengan risiko 0,5% dan 1% |
 | `scalping_*.csv` | semua kombinasi scalping di BTC, ETH, emas, dan Nasdaq. Gerak dan biaya per 10.000 harga |
 | `lama_pegang.csv` | hasil `holding.py` |
+| `snr_klaim_BTC.csv` | semua 1.134 kombinasi `snr_claim.py` |
+| `snr_klaim_koin_lain.csv` | ide aslinya dan kombinasi yang lulus, di sembilan koin lain sebelum biaya |
+| `snr_klaim_buku.csv` | hasil per tahun dibanding mesin A dan B |
 | `ai_check_awal.csv` | jawaban AI untuk 30 sinyal, sebelum datanya diperbaiki |
 | `ai_check_ulang.csv` | sembilan sinyal yang tadinya ditolak, sesudah diperbaiki |
 | `batas_wajar_*.csv` | seburuk apa hasil bisa jadi hanya karena sial |

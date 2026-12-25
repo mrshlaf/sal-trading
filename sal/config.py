@@ -7,7 +7,7 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-from sal.core.engines import ENGINES
+from sal.core.engines import ENGINES, RECORD_ONLY
 from sal.core.risk import Limits
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,6 +122,8 @@ def parse_config(profile: str, data: dict, folder: Path) -> Config:
         for engine, mode in engines.items():
             if engine not in ENGINES or mode not in MODES:
                 raise ConfigError(f"[symbols.{symbol}] {engine} = {mode!r} tidak dikenal")
+            if engine in RECORD_ONLY and mode == "trade":
+                raise ConfigError(f'[symbols.{symbol}] mesin {engine} belum boleh order, isi "shadow" atau "off"')
 
     limits = Limits(
         **{name.removesuffix("_pct"): _number(risk, name) / 100 for name in risk if name in PERCENT},

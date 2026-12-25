@@ -12,6 +12,7 @@ Semua aturan diuji pada data 2018 sampai 2026, dan bot ini harus lulus di akun d
 | **A** Sesi New York | harga keluar dari range 30 menit pertama, atau bergerak lebih jauh dari biasanya sejak 09.30 New York | BTC, ETH | BTC |
 | **B** Tembus SNR | M15 tutup menembus support atau resistance | BTC, ETH | BTC |
 | **C** Silang EMA | EMA9 memotong EMA21 di M15 | BTC, ETH | hanya dicatat |
+| **D** Retest SNR | harga balik ke level yang sudah tembus, lalu ditolak | hanya dicatat | hanya dicatat |
 
 Di profil uang asli, setiap sinyal yang lolos aturan juga ditanyakan ke [AI](docs/AI.md) sebelum order dikirim. AI hanya bisa setuju atau menolak.
 

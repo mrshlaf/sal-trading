@@ -10,11 +10,12 @@ idr_rate = 165
 suffixes = ["c", "m", ""]
 
 # "trade" = kirim order, "shadow" = hanya catat sinyal, "off" = mati
-# A = sesi New York, B = tembus SNR, C = silang EMA. Aturannya ada di docs/STRATEGI.md
+# A = sesi New York, B = tembus SNR, C = silang EMA, D = retest SNR (hanya bisa dicatat). Aturannya di docs/STRATEGI.md
 [symbols.BTCUSD]
 A = "trade"
 B = "trade"
 C = "trade"
+D = "shadow"
 
 [symbols.ETHUSD]
 A = "trade"

@@ -6,13 +6,15 @@ functions on broker data, so "what the bot did" and "what the rules say" can be 
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import heapq
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from sal.backtest.simulate import STRESS, simulate
 from sal.core import clock
-from sal.core.bars import Bar
-from sal.core.engines import ENGINES, Signal, SignalStream, entry_problem
+from sal.core.bars import Bar, merge
+from sal.core.engines import ENGINES, TARGETS, Signal, SignalStream, entry_problem
+from sal.core.retest import FIVE, RetestEngine
 from sal.data.minutes import Minutes
 
 MAX_BAR_GAP = 5 * clock.MINUTE  # no entry when the market has not traded this soon after the signal
@@ -42,6 +44,22 @@ def find_signals(symbol: str, quarters: Iterable[Bar]) -> list[Signal]:
     return [signal for bar in quarters for signal in stream.on_bar(bar)]
 
 
+def find_retests(symbol: str, quarters: Sequence[Bar], fives: Iterable[Bar]) -> list[Signal]:
+    """Signals of engine D. M15 bars give the averages and the swings, M5 bars what happens at the levels."""
+    engine = RetestEngine(symbol)
+    feeds = engine.on_quarter, engine.on_hour, engine.on_five
+
+    def closing(order: int, bars: Iterable[Bar], length: int) -> Iterable[tuple[int, int, Bar]]:
+        return ((bar.time + length, order, bar) for bar in bars)
+
+    steps = heapq.merge(
+        closing(0, quarters, clock.QUARTER),
+        closing(1, merge(quarters, clock.HOUR), clock.HOUR),
+        closing(2, fives, FIVE),
+    )
+    return [signal for _, order, bar in steps if (signal := feeds[order](bar))]
+
+
 def trade_signals(
     signals: Iterable[Signal], minutes: Minutes, spread_bps: float | None = None, engines: Iterable[str] = ENGINES
 ) -> list[Trade]:
@@ -68,9 +86,10 @@ def trade_signals(
             end = minutes.find(clock.next_flat(entry))
             if end >= len(minutes):
                 continue
-            out = simulate(minutes, start, end, s.side, s.distance, spread(start))
+            target = TARGETS.get(engine)
+            out = simulate(minutes, start, end, s.side, s.distance, spread(start), target)
             late = minutes.find(clock.next_flat(minutes.time[start + 1]))
-            stress = simulate(minutes, start + 1, late, s.side, s.distance, spread(start + 1) * STRESS)
+            stress = simulate(minutes, start + 1, late, s.side, s.distance, spread(start + 1) * STRESS, target)
             busy_until = minutes.time[out.index]
             trades.append(
                 Trade(

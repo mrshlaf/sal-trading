@@ -627,6 +627,8 @@ class Cards:
         local = clock.new_york(now)
         if engine == "A":
             return name + self._waiting_a(o, now, local)
+        if engine == "D":
+            return name + "tanpa uang, hasilnya dihitung tiap pagi"
         problem = entry_problem(engine, now)
         if problem == "weekend" or (problem and local.weekday >= 4 and local.minute >= clock.ENTRY_PAUSE):
             return name + "libur akhir pekan, mulai lagi Senin pagi"

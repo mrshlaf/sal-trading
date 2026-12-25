@@ -32,6 +32,20 @@ class _Level:
         self.price, self.kind, self.until, self.day = price, kind, until, day
 
 
+def swings(hours: deque[Bar]) -> list[tuple[float, int]]:
+    """(price, kind) when the H1 bar in the middle stands out above or below all the others."""
+    if len(hours) < hours.maxlen:
+        return []
+    middle = hours[PIVOT_WING]
+    others = [b for i, b in enumerate(hours) if i != PIVOT_WING]
+    found = []
+    if all(middle.high > b.high for b in others):
+        found.append((middle.high, RESISTANCE))
+    if all(middle.low < b.low for b in others):
+        found.append((middle.low, SUPPORT))
+    return found
+
+
 class LevelBook:
     """Swing highs/lows of H1 plus the previous trading day's high and low."""
 
@@ -45,14 +59,7 @@ class LevelBook:
 
     def on_hour(self, bar: Bar, closed_at: int) -> None:
         self._hours.append(bar)
-        if len(self._hours) < self._hours.maxlen:
-            return
-        middle = self._hours[PIVOT_WING]
-        others = [b for i, b in enumerate(self._hours) if i != PIVOT_WING]
-        if all(middle.high > b.high for b in others):
-            self._fresh.append(_Level(middle.high, RESISTANCE, until=closed_at + SWING_LIFE))
-        if all(middle.low < b.low for b in others):
-            self._fresh.append(_Level(middle.low, SUPPORT, until=closed_at + SWING_LIFE))
+        self._fresh += [_Level(price, kind, until=closed_at + SWING_LIFE) for price, kind in swings(self._hours)]
 
     def on_bar(
         self, bar: Bar, closed_at: int, day: int, previous_close: float | None, atr_m15: float, atr_h1: float
